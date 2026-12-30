@@ -10,7 +10,9 @@ import fr.tramreims.TramApp
 import fr.tramreims.live.LiveService
 import fr.tramreims.tramApp
 import fr.tramreims.widget.TramWidget
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Tient le widget à jour sans service permanent.
@@ -33,6 +35,10 @@ class WidgetAlarm : BroadcastReceiver() {
          */
         private const val LEAD_MILLIS = 500L
         private const val MIN_DELAY_MILLIS = 5_000L
+        private const val BROADCAST_LIMIT_MILLIS = 8_000L
+
+        /** Le temps qu'un déverrouillage par empreinte ou par visage aboutisse. */
+        private const val UNLOCK_DELAY_MILLIS = 1_500L
 
         /** Actualise le widget pendant que [receiver] traite une diffusion du système. */
         fun run(receiver: BroadcastReceiver, context: Context) {
@@ -41,23 +47,28 @@ class WidgetAlarm : BroadcastReceiver() {
             // Programmée en premier : la chaîne continue même si l'actualisation échoue.
             schedule(app)
             val pending = receiver.goAsync()
+            val work = app.scope.launch { update(app) }
             app.scope.launch {
-                try {
-                    update(app)
-                } finally {
-                    pending.finish()
-                }
+                // Android sanctionne une diffusion traitée trop longtemps. Un premier chargement
+                // plus lent se termine donc en dehors, tant que le système laisse l'application active.
+                withTimeoutOrNull(BROADCAST_LIMIT_MILLIS) { work.join() }
+                pending.finish()
             }
         }
 
         fun cancel(context: Context) =
             context.getSystemService(AlarmManager::class.java).cancel(operation(context))
 
-        private suspend fun update(app: TramApp) = when {
-            LiveService.isTracking -> app.repository.render()
-            app.isScreenOn -> app.repository.refresh(app.realtimeMaxAge(live = false))
-            // Écran éteint : aucun accès réseau, les minutes laissent place aux heures de passage.
-            else -> app.repository.render()
+        private suspend fun update(app: TramApp) {
+            // Sans réseau d'abord. Écran éteint, on s'en tient là : les minutes ont laissé place aux
+            // heures de passage. Le suivi en direct, lui, s'occupe déjà du reste.
+            app.repository.render()
+            if (!app.isScreenOn || LiveService.isTracking) return
+            // Un écran allumé juste pour déverrouiller le téléphone ne coûte rien sur le forfait.
+            if (app.isMetered) delay(UNLOCK_DELAY_MILLIS)
+            if (app.isScreenOn && TramWidget.mayBeVisible(app)) {
+                app.repository.refresh(app.realtimeMaxAge(live = false))
+            }
         }
 
         private fun schedule(context: Context) {

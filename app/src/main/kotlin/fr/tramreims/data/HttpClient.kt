@@ -8,24 +8,47 @@ import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URI
 
-/** Jetons de validation HTTP : évitent de retélécharger un fichier inchangé. */
-data class Validators(val etag: String?, val lastModified: String?)
+/** Jetons de validation HTTP : évitent de retélécharger un contenu inchangé. */
+data class Validators(val etag: String?, val lastModified: String?) {
+    val isEmpty: Boolean get() = etag == null && lastModified == null
+
+    companion object {
+        fun of(connection: HttpURLConnection) = Validators(
+            // Le serveur des horaires envoie « * » en guise d'ETag. Le lui renvoyer signifierait
+            // « n'importe quelle version » : il répondrait toujours que rien n'a changé.
+            etag = connection.getHeaderField("ETag")?.takeIf { it.endsWith('"') },
+            lastModified = connection.getHeaderField("Last-Modified"),
+        )
+    }
+}
+
+/** Contenu reçu, avec les jetons qui permettront de savoir s'il a changé. */
+class Download(val bytes: ByteArray, val validators: Validators)
 
 /**
- * Accès réseau minimal, fondé sur le client HTTP d'Android (compression gzip comprise).
+ * Accès réseau minimal, fondé sur le client HTTP d'Android.
  *
- * Aucune donnée personnelle n'est transmise : seules partent les deux requêtes vers les adresses
+ * Aucune donnée personnelle n'est transmise : seules partent les requêtes vers les adresses
  * publiques des horaires.
  */
 class HttpClient(private val userAgent: String) {
 
-    /** Télécharge une petite ressource en mémoire. */
+    /**
+     * Télécharge une petite ressource en mémoire, ou renvoie null si elle n'a pas changé.
+     *
+     * Le serveur du temps réel ne traite pas les requêtes conditionnelles : il renvoie toujours le
+     * flux entier. Ses seuls en-têtes sont donc consultés d'abord ; ils pèsent 300 fois moins.
+     */
     @Throws(IOException::class)
-    fun fetch(url: String, maxBytes: Int): ByteArray = request(url, null) { connection ->
-        val output = ByteArrayOutputStream(1 shl 16)
-        connection.inputStream.use { it.copyTo(output, maxBytes.toLong()) }
-        output.toByteArray()
-    } ?: throw IOException("Réponse 304 inattendue")
+    fun fetch(url: String, known: Validators?, maxBytes: Int): Download? {
+        if (known != null && !known.isEmpty && currentValidators(url) == known) return null
+        return open(url) { connection ->
+            requireOk(connection.responseCode)
+            val output = ByteArrayOutputStream(1 shl 18)
+            connection.inputStream.use { it.copyTo(output, maxBytes.toLong()) }
+            Download(output.toByteArray(), Validators.of(connection))
+        }
+    }
 
     /**
      * Télécharge [url] dans [target] si la ressource a changé.
@@ -33,30 +56,46 @@ class HttpClient(private val userAgent: String) {
      * @return les nouveaux jetons de validation, ou null si la ressource est inchangée.
      */
     @Throws(IOException::class)
-    fun download(url: String, target: File, known: Validators?, maxBytes: Long): Validators? =
-        request(url, known) { connection ->
+    fun download(url: String, target: File, known: Validators?, maxBytes: Long): Validators? = open(url) { connection ->
+        known?.etag?.let { connection.setRequestProperty("If-None-Match", it) }
+        known?.lastModified?.let { connection.setRequestProperty("If-Modified-Since", it) }
+        val code = connection.responseCode
+        if (code == HttpURLConnection.HTTP_NOT_MODIFIED) {
+            null
+        } else {
+            requireOk(code)
             target.outputStream().buffered().use { output ->
                 connection.inputStream.use { it.copyTo(output, maxBytes) }
             }
-            Validators(connection.getHeaderField("ETag"), connection.getHeaderField("Last-Modified"))
+            Validators.of(connection)
         }
+    }
 
-    private fun <T : Any> request(url: String, known: Validators?, read: (HttpURLConnection) -> T): T? {
+    /** Null si le serveur refuse ce type de requête : le contenu est alors simplement téléchargé. */
+    private fun currentValidators(url: String): Validators? = open(url) { connection ->
+        connection.requestMethod = "HEAD"
+        if (connection.responseCode != HttpURLConnection.HTTP_OK) return@open null
+        connection.inputStream.close()
+        Validators.of(connection)
+    }
+
+    private fun <T> open(url: String, exchange: (HttpURLConnection) -> T): T {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
+        var completed = false
         try {
             connection.connectTimeout = CONNECT_TIMEOUT_MILLIS
             connection.readTimeout = READ_TIMEOUT_MILLIS
             connection.setRequestProperty("User-Agent", userAgent)
-            known?.etag?.let { connection.setRequestProperty("If-None-Match", it) }
-            known?.lastModified?.let { connection.setRequestProperty("If-Modified-Since", it) }
-            return when (val code = connection.responseCode) {
-                HttpURLConnection.HTTP_OK -> read(connection)
-                HttpURLConnection.HTTP_NOT_MODIFIED -> null
-                else -> throw IOException("Réponse HTTP $code")
-            }
+            return exchange(connection).also { completed = true }
         } finally {
-            connection.disconnect()
+            // Après un échange complet, la connexion reste ouverte quelques instants : la requête
+            // suivante évite ainsi une nouvelle négociation TLS.
+            if (!completed) connection.disconnect()
         }
+    }
+
+    private fun requireOk(code: Int) {
+        if (code != HttpURLConnection.HTTP_OK) throw IOException("Réponse HTTP $code")
     }
 
     private fun InputStream.copyTo(output: OutputStream, limit: Long) {

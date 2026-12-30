@@ -9,12 +9,15 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.util.Log
 import fr.tramreims.tramApp
+import java.time.Duration
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Suivi en direct (facultatif) et actualisation ponctuelle demandée depuis le widget.
@@ -50,7 +53,7 @@ class LiveService : Service() {
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_REFRESH && manualRefresh?.isActive != true) {
-            manualRefresh = scope.launch { app.repository.refresh() }.also { job ->
+            manualRefresh = scope.launch { refresh() }.also { job ->
                 job.invokeOnCompletion { stopIfIdle() }
             }
         }
@@ -108,15 +111,18 @@ class LiveService : Service() {
     private fun followScreen() {
         updates?.cancel()
         updates = scope.launch {
-            app.repository.render()
+            withContext(Dispatchers.Default) { app.repository.render() }
             notification.show(currentContent())
             while (app.isScreenOn) {
                 val maxAge = app.realtimeMaxAge(live = true)
-                app.repository.refresh(maxAge)
+                refresh(maxAge)
                 delay(app.repository.timeToNextUpdate(maxAge).toMillis())
             }
         }
     }
+
+    private suspend fun refresh(maxAge: Duration = Duration.ZERO) =
+        withContext(Dispatchers.Default) { app.repository.refresh(maxAge) }
 
     private fun currentContent() = LiveNotification.Content.of(
         context = this,

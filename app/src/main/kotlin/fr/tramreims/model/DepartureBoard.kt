@@ -4,10 +4,13 @@ import java.time.Instant
 
 /** Origine de l'heure affichée. Les deux premières ne doivent jamais être confondues à l'écran. */
 enum class PassageStatus {
-    /** Heure issue du flux temps réel, encore fraîche. */
+    /** Heure mesurée, annoncée pour cet arrêt par un flux temps réel encore frais. */
     REALTIME,
 
-    /** Heure de la grille théorique. */
+    /**
+     * Heure que le temps réel ne confirme pas à cet arrêt : celle de la grille, décalée si la course
+     * est déjà signalée en retard ou en avance.
+     */
     SCHEDULED,
 
     /** Course ou passage annoncé comme supprimé. */
@@ -16,39 +19,45 @@ enum class PassageStatus {
 
 data class Passage(
     val tripId: String,
-    val destination: String,
+    val direction: Direction,
     /** Heure de la grille théorique, absente pour une course ajoutée en temps réel. */
     val scheduled: Instant?,
-    /** Meilleure heure connue : temps réel si disponible, théorique sinon. */
+    /** Meilleure heure connue ; [status] dit d'où elle vient. */
     val expected: Instant,
     val status: PassageStatus,
 ) {
-    /** Retard en minutes entières (négatif en cas d'avance), pour le temps réel uniquement. */
+    /**
+     * Retard en minutes entières (négatif en cas d'avance), pour le temps réel uniquement.
+     *
+     * La grille officielle ignore les secondes : un tram prévu à 12:17:41 y figure à 12:17. L'écart
+     * est donc compté de minute à minute, comme les heures affichées, sans quoi un tram parfaitement
+     * à l'heure serait annoncé en retard.
+     */
     val delayMinutes: Int
         get() = if (status == PassageStatus.REALTIME && scheduled != null) {
-            Math.round((expected.epochSecond - scheduled.epochSecond) / 60f)
+            Math.floorDiv(expected.epochSecond - scheduled.epochSecond, 60L).toInt()
         } else {
             0
         }
 }
 
-/** Passages d'une destination, du plus proche au plus lointain. */
-data class DestinationPassages(
-    val destination: String,
+/** Passages d'une ligne vers une destination, du plus proche au plus lointain. */
+data class DirectionPassages(
+    val direction: Direction,
     val passages: List<Passage>,
 ) {
     /** Passages réellement attendus : c'est ce que montrent le widget et la notification. */
     val upcoming: List<Passage> get() = passages.filter { it.status != PassageStatus.CANCELLED }
 }
 
-/** Prochains passages à un arrêt, calculés à un instant donné. */
+/** Prochains passages d'un favori, calculés à un instant donné. */
 data class DepartureBoard(
-    val stop: TramStop,
     val computedAt: Instant,
-    val destinations: List<DestinationPassages>,
+    /** Dans un ordre fixe : une destination ne change pas de place à chaque passage. */
+    val directions: List<DirectionPassages>,
     /** Vrai si le flux temps réel est disponible et frais au moment du calcul. */
     val realtimeAvailable: Boolean,
 ) {
     val nextPassage: Passage?
-        get() = destinations.mapNotNull { it.upcoming.firstOrNull() }.minByOrNull { it.expected }
+        get() = directions.mapNotNull { it.upcoming.firstOrNull() }.minByOrNull { it.expected }
 }

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pastille d'une ligne : mode de transport et nom, sur la couleur officielle. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/line"
+    android:layout_width="44dp"
+    android:layout_height="36dp"
+    android:background="@drawable/widget_tile"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <ImageView
+        android:id="@+id/line_mode"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_bus" />
+
+    <!-- Taille en dp : le nom doit tenir dans la pastille quel que soit le réglage du téléphone. -->
+    <TextView
+        android:id="@+id/line_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textAppearance="@style/Widget.Tram.Unit"
+        android:textSize="12dp"
+        tools:ignore="SpUsage" />
+</LinearLayout>

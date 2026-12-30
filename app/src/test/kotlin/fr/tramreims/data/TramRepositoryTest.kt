@@ -9,11 +9,13 @@ import fr.tramreims.FakeSource
 import fr.tramreims.TUESDAY
 import fr.tramreims.at
 import fr.tramreims.engine.GeoPoint
+import fr.tramreims.model.Display
+import fr.tramreims.model.Favorite
 import fr.tramreims.model.Passage
 import fr.tramreims.model.PassageStatus.REALTIME
 import fr.tramreims.model.PassageStatus.SCHEDULED
-import fr.tramreims.model.TramStop.DANTON_RAUSEO
-import fr.tramreims.model.TramStop.GARE_CHAMPAGNE_TGV
+import fr.tramreims.model.Theme
+import fr.tramreims.realtime.RealtimeFeed
 import java.io.File
 import java.time.Duration
 import java.time.Instant
@@ -43,6 +45,7 @@ class TramRepositoryTest {
             FakeGtfs.north("N1", "14:16"),
             FakeGtfs.north("N2", "14:26"),
             FakeGtfs.south("S1", "14:29"),
+            FakeGtfs.bus("B1", "14:40"),
         ),
     )
     private val states = ArrayList<TramState>()
@@ -52,6 +55,10 @@ class TramRepositoryTest {
 
     private val nearDanton = GeoPoint(49.2712, 4.0220)
     private val nearGareTgv = GeoPoint(49.2166, 3.9970)
+
+    private val danton = "Danton-Rauseo"
+    private val gareTgv = "Gare Champagne TGV"
+    private val gareFavorite = Favorite.DEFAULTS[1]
 
     private fun TestScope.repository() = TramRepository(
         settings = settings,
@@ -70,7 +77,10 @@ class TramRepositoryTest {
     )
 
     private fun TramState.next(destination: String): Passage =
-        board!!.destinations.first { it.destination == destination }.upcoming.first()
+        board!!.directions.first { it.direction.destination == destination }.upcoming.first()
+
+    private val TramState.stop get() = favorite?.name
+    private val TramState.shown get() = board!!.directions.map { "${it.direction.line.name} ${it.direction.destination}" }
 
     @Test
     fun `premier lancement - télécharge la grille puis applique le temps réel`() = runTest {
@@ -79,7 +89,7 @@ class TramRepositoryTest {
         repository.refresh()
 
         val state = repository.state.value
-        assertEquals(DANTON_RAUSEO, state.stop)
+        assertEquals(danton, state.stop)
         assertEquals(at(TUESDAY, "14:38:00"), state.next("Neufchâtel").expected)
         assertEquals(REALTIME, state.next("Neufchâtel").status)
         assertEquals(SCHEDULED, state.next("Gare Champagne TGV").status)
@@ -98,7 +108,7 @@ class TramRepositoryTest {
 
         source.online = true
         repository.refresh()
-        assertEquals(2, repository.state.value.board!!.destinations.size)
+        assertEquals(2, repository.state.value.board!!.directions.size)
     }
 
     @Test
@@ -112,12 +122,12 @@ class TramRepositoryTest {
         repository.refresh()
         assertEquals("encore frais", REALTIME, repository.state.value.next("Neufchâtel").status)
 
-        now += Duration.ofMinutes(3)
+        now += RealtimeFeed.MAX_AGE
         repository.refresh()
         val state = repository.state.value
         assertFalse(state.board!!.realtimeAvailable)
         assertEquals(Issue.REALTIME_UNAVAILABLE, state.issue)
-        assertTrue(state.board.destinations.flatMap { it.passages }.all { it.status == SCHEDULED })
+        assertTrue(state.board.directions.flatMap { it.passages }.all { it.status == SCHEDULED })
     }
 
     @Test
@@ -150,30 +160,118 @@ class TramRepositoryTest {
         val repository = repository()
         position = nearGareTgv
         repository.refresh()
-        assertEquals(GARE_CHAMPAGNE_TGV, repository.state.value.stop)
-        assertEquals(listOf("Neufchâtel"), repository.state.value.board!!.destinations.map { it.destination })
+        assertEquals(gareTgv, repository.state.value.stop)
+        assertEquals("le bus 21 n'a pas été choisi", listOf("TRAM Neufchâtel"), repository.state.value.shown)
 
         position = null
         repository.refresh()
-        assertEquals(GARE_CHAMPAGNE_TGV, repository.state.value.stop)
+        assertEquals(gareTgv, repository.state.value.stop)
+        assertEquals("même après un redémarrage", gareTgv, repository().apply { render() }.state.value.stop)
 
         position = nearDanton
         repository.refresh()
-        assertEquals(DANTON_RAUSEO, repository.state.value.stop)
+        assertEquals(danton, repository.state.value.stop)
     }
 
     @Test
-    fun `un arrêt imposé ignore la position, jusqu'au retour en automatique`() = runTest {
+    fun `un favori imposé ignore la position, jusqu'au retour en automatique`() = runTest {
         position = nearDanton
         val repository = repository()
-        repository.chooseStop(GARE_CHAMPAGNE_TGV)
+        repository.choose(gareFavorite)
         repository.refresh()
-        assertEquals(GARE_CHAMPAGNE_TGV, repository.state.value.stop)
+        assertEquals(gareTgv, repository.state.value.stop)
         assertFalse(repository.state.value.automatic)
 
-        repository.chooseStop(null)
-        assertEquals(DANTON_RAUSEO, repository.state.value.stop)
+        repository.choose(null)
+        assertEquals(danton, repository.state.value.stop)
         assertTrue(repository.state.value.automatic)
+    }
+
+    @Test
+    fun `ajouter, modifier puis supprimer un favori`() = runTest {
+        val repository = repository()
+        repository.refresh()
+        val debre = Favorite.of(repository.state.value.timetable!!.stations.single { it.name == "Hôpital Debré" })
+        position = GeoPoint(debre.latitude, debre.longitude)
+
+        repository.save(debre)
+        assertEquals(3, repository.state.value.favorites.size)
+        assertEquals("le plus proche est affiché aussitôt", "Hôpital Debré", repository.state.value.stop)
+        assertEquals(listOf("TRAM Neufchâtel", "TRAM Gare Champagne TGV", "21 C.C. Cormontreuil"), repository.state.value.shown)
+
+        repository.save(debre.copy(customName = "Hôpital", lineIds = setOf("U21")))
+        assertEquals(3, repository.state.value.favorites.size)
+        assertEquals("Hôpital", repository.state.value.stop)
+        assertEquals(listOf("21 C.C. Cormontreuil"), repository.state.value.shown)
+
+        repository.delete(debre)
+        assertEquals(Favorite.DEFAULTS.map { it.name }, repository.state.value.favorites.map { it.name })
+        assertTrue(repository.state.value.stop in listOf(danton, gareTgv))
+    }
+
+    @Test
+    fun `sans aucun favori, l'application le dit et reste utilisable`() = runTest {
+        source.realtime = ::lateNorthbound
+        val repository = repository()
+        repository.refresh()
+        Favorite.DEFAULTS.forEach { repository.delete(it) }
+        assertNull(repository.state.value.favorite)
+        assertEquals(Issue.NO_FAVORITE, repository.state.value.issue)
+        repository.refresh()
+        assertNull(repository.state.value.board)
+
+        repository.save(gareFavorite)
+        assertEquals(gareTgv, repository.state.value.stop)
+        assertNull(repository.state.value.issue)
+    }
+
+    @Test
+    fun `les préférences d'affichage s'appliquent aussitôt et sont conservées`() = runTest {
+        val display = Display(rows = 2, second = false, theme = Theme.LIGHT)
+        repository().setDisplay(display)
+        assertEquals(display, states.last().display)
+        assertEquals(display, repository().state.value.display)
+    }
+
+    @Test
+    fun `une ligne choisie qui ne dessert plus l'arrêt laisse la place aux autres`() = runTest {
+        settings.favorites = listOf(gareFavorite.copy(lineIds = setOf("ANCIENNE")))
+        val repository = repository()
+        repository.refresh()
+        assertEquals(listOf("TRAM Neufchâtel", "21 C.C. Cormontreuil"), repository.state.value.shown)
+        assertEquals("le choix reste enregistré", setOf("ANCIENNE"), settings.favorites.single().lineIds)
+    }
+
+    @Test
+    fun `les favoris suivent un arrêt renuméroté, sans perdre leurs réglages`() = runTest {
+        settings.automatic = false
+        settings.chosen = gareFavorite
+        val repository = repository()
+        repository.refresh()
+
+        val renumbered = FakeGtfs.base.getValue("stops.txt").replace("151784", "999999").replace("208401", "888888")
+        source.archive = FakeGtfs.archive(FakeGtfs.north("N1", "14:16"), overrides = mapOf("stops.txt" to renumbered))
+        settings.timetableValidators = null
+        assertTrue(repository.updateTimetable())
+
+        assertEquals(listOf("888888", "999999"), settings.favorites.map { it.stationId })
+        assertEquals("999999", repository.state.value.favorite?.stationId)
+        assertEquals(gareTgv, repository.state.value.stop)
+        assertEquals(setOf("TRAM"), settings.favorites[1].lineIds)
+    }
+
+    @Test
+    fun `un arrêt disparu du réseau est signalé, pas les autres`() = runTest {
+        val gone = Favorite("1", "Ancien arrêt", 48.0, 4.0)
+        settings.favorites = listOf(gone, gareFavorite)
+        settings.automatic = false
+        val repository = repository()
+        repository.refresh()
+        assertEquals(Issue.STOP_REMOVED, repository.state.value.issue)
+        assertNull(repository.state.value.board)
+
+        repository.choose(gareFavorite)
+        assertEquals(listOf("TRAM Neufchâtel"), repository.state.value.shown)
     }
 
     @Test
@@ -183,13 +281,74 @@ class TramRepositoryTest {
         repository.refresh(Duration.ofSeconds(30))
         now += Duration.ofSeconds(20)
         repository.refresh(Duration.ofSeconds(30))
-        assertEquals(1, source.realtimeDownloads)
+        assertEquals(1, source.realtimeRequests)
         assertEquals("les minutes sont tout de même recalculées", now, repository.state.value.board!!.computedAt)
 
         now += Duration.ofSeconds(10)
         repository.refresh(Duration.ofSeconds(30))
-        assertEquals(2, source.realtimeDownloads)
-        assertEquals("un geste de l'utilisateur passe toujours", 3, source.run { repository.refresh(); realtimeDownloads })
+        assertEquals(2, source.realtimeRequests)
+        assertEquals("un geste de l'utilisateur passe toujours", 3, source.run { repository.refresh(); realtimeRequests })
+    }
+
+    @Test
+    fun `flux inchangé - confirme les données sans les relire`() = runTest {
+        val bytes = lateNorthbound()
+        source.realtime = { bytes }
+        val repository = repository()
+        repository.refresh()
+        now += Duration.ofSeconds(60)
+        repository.refresh()
+        assertEquals("l'heure d'actualisation avance", now, repository.state.value.refreshedAt)
+        assertEquals(REALTIME, repository.state.value.next("Neufchâtel").status)
+
+        // Un serveur figé finit par être reconnu comme tel, même s'il répond toujours.
+        now += RealtimeFeed.MAX_AGE
+        repository.refresh()
+        assertEquals(SCHEDULED, repository.state.value.next("Neufchâtel").status)
+        assertEquals(Issue.REALTIME_UNAVAILABLE, repository.state.value.issue)
+    }
+
+    @Test
+    fun `des courses inconnues dans le temps réel déclenchent une seule vérification des horaires`() = runTest {
+        source.realtime = ::lateNorthbound
+        val repository = repository()
+        repository.refresh()
+        assertEquals(1, source.timetableDownloads)
+
+        now += Duration.ofHours(7)
+        source.realtime = { FakeFeed.bytes(now, FakeFeed.trip("NOUVELLE_1"), FakeFeed.trip("NOUVELLE_2"), FakeFeed.trip("N1")) }
+        repository.refresh()
+        assertEquals(2, source.timetableDownloads)
+        now += Duration.ofMinutes(1)
+        repository.refresh()
+        assertEquals(2, source.timetableDownloads)
+    }
+
+    @Test
+    fun `sans vérification depuis une semaine, n'attend plus le Wi-Fi`() = runTest {
+        val repository = repository()
+        repository.refresh()
+        now += Duration.ofDays(6)
+        repository.refresh()
+        assertEquals(1, source.timetableDownloads)
+        now += Duration.ofDays(2)
+        repository.refresh()
+        assertEquals(2, source.timetableDownloads)
+    }
+
+    @Test
+    fun `une grille publiée en avance ne remplace pas celle en vigueur`() = runTest {
+        val repository = repository()
+        repository.refresh()
+        val calendar = FakeGtfs.base.getValue("calendar.txt").replace("20270101", "20270601").replace("20270331", "20270831")
+        source.archive = FakeGtfs.archive(
+            FakeGtfs.north("ETE", "14:16"),
+            overrides = mapOf("calendar.txt" to calendar, "calendar_dates.txt" to "service_id,date,exception_type\n"),
+        )
+        settings.timetableValidators = null
+        assertTrue(repository.updateTimetable())
+        assertEquals("N1", repository.state.value.next("Neufchâtel").tripId)
+        assertNull("sera redemandée", settings.timetableValidators)
     }
 
     @Test
@@ -215,7 +374,8 @@ class TramRepositoryTest {
         now += Duration.ofDays(1)
         assertTrue(repository.updateTimetable())
         assertEquals(2, source.timetableDownloads)
-        assertEquals(now, settings.timetableCheckedAt)
+        assertEquals(now, repository.state.value.timetableCheckedAt)
+        assertFalse(repository.state.value.timetableFailed)
     }
 
     @Test
@@ -227,7 +387,7 @@ class TramRepositoryTest {
         now = at(TUESDAY.plusYears(1), "14:32:00")
         repository.refresh()
         assertEquals(Issue.TIMETABLE_EXPIRED, repository.state.value.issue)
-        assertTrue(repository.state.value.board!!.destinations.isEmpty())
+        assertTrue(repository.state.value.board!!.directions.isEmpty())
         assertEquals(2, source.timetableDownloads)
 
         now += Duration.ofMinutes(5)
@@ -241,8 +401,11 @@ class TramRepositoryTest {
         repository.refresh()
         settings.timetableValidators = null
         source.archive = File.createTempFile("gtfs", ".zip").apply { writeText("pas une archive") }
+        now += Duration.ofMinutes(1)
         assertFalse(repository.updateTimetable())
-        assertEquals(2, repository.state.value.board!!.destinations.size)
+        assertTrue(repository.state.value.timetableFailed)
+        assertFalse(repository.state.value.updatingTimetable)
+        assertEquals(2, repository.state.value.board!!.directions.size)
     }
 
     @Test

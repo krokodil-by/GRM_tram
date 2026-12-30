@@ -15,7 +15,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Position approximative du téléphone, au moindre coût.
+ * Position du téléphone, au moindre coût.
  *
  * La dernière position connue du système est réutilisée tant qu'elle est récente : dans la plupart
  * des cas, aucune nouvelle mesure n'est déclenchée. Sinon, une mesure basse consommation (réseau
@@ -39,8 +39,7 @@ class LocationReader(private val context: Context) {
                 .mapNotNull { manager.getLastKnownLocation(it) }
                 .minByOrNull { it.elapsedRealtimeAgeMillis }
             val location = if (last != null && last.elapsedRealtimeAgeMillis <= MAX_AGE.toMillis()) last else measure()
-            // Une position trop vague ne doit pas faire changer d'arrêt.
-            location?.takeIf { it.accuracy <= MAX_ERROR_METERS }?.toPoint()
+            location?.toPoint()
         } catch (_: SecurityException) {
             // Autorisation retirée entre-temps, ou lecture en arrière-plan non autorisée.
             null
@@ -65,12 +64,11 @@ class LocationReader(private val context: Context) {
         }
     }
 
-    private fun Location.toPoint() = GeoPoint(latitude, longitude)
+    private fun Location.toPoint() = GeoPoint(latitude, longitude, accuracy.toDouble())
 
     private companion object {
         val PROVIDERS = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER)
         val MAX_AGE: Duration = Duration.ofMinutes(5)
         val MEASURE_TIMEOUT: Duration = Duration.ofSeconds(8)
-        const val MAX_ERROR_METERS = 5_000f
     }
 }

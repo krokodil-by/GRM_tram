@@ -1,83 +1,114 @@
 package fr.tramreims.gtfs
 
-import fr.tramreims.location.distanceMeters
+import fr.tramreims.model.DepartureTable
+import fr.tramreims.model.Direction
+import fr.tramreims.model.Line
+import fr.tramreims.model.Mode
 import fr.tramreims.model.ServiceDays
+import fr.tramreims.model.Station
 import fr.tramreims.model.Timetable
-import fr.tramreims.model.TimetableCall
 import fr.tramreims.model.TimetableTrip
-import fr.tramreims.model.TramStop
 import java.io.File
+import java.nio.ByteBuffer
+import java.text.Collator
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 import java.util.zip.ZipFile
 
-/** Extrait d'une archive GTFS les seuls horaires de tram aux arrêts suivis. */
+/** Condense une archive GTFS : toutes les lignes, tous les arrêts, tous les départs. */
 object GtfsTimetableReader {
-    private const val TRAM_ROUTE_ID = "TRAM"
-
-    /** Rayon de recherche d'un quai lorsque son identifiant a changé. */
-    private const val QUAY_SEARCH_RADIUS_METERS = 150.0
-
     private val basicDate = DateTimeFormatter.BASIC_ISO_DATE
 
     fun read(archive: File): Timetable = ZipFile(archive).use { read(it) }
 
     fun read(zip: ZipFile): Timetable {
         val zone = readZone(zip)
-        val routes = readTramRoutes(zip)
-        val trips = readTrips(zip, routes)
         val stops = readStops(zip)
-        val visits = readVisits(zip, trips)
-        val quays = resolveQuays(stops, visits.values)
-        val stopByQuay = quays.flatMap { (stop, ids) -> ids.map { it to stop } }.toMap()
+        val services = LinkedHashMap<String, Int>()
+        val trips = readTrips(zip, readLines(zip), services)
+        val visits = readVisits(zip, trips, stops)
 
-        val serviceIndexes = LinkedHashMap<String, Int>()
-        val timetableTrips = ArrayList<TimetableTrip>()
-        for ((tripId, tripVisits) in visits) {
-            val trip = trips.getValue(tripId)
-            val last = tripVisits.last()
-            val calls = tripVisits.mapNotNull { visit ->
-                val stop = stopByQuay[visit.stopId]
-                // On ne monte pas dans un tram qui termine ici : son arrivée n'est pas un départ.
-                if (stop == null || visit === last || !visit.boarding || visit.departure < 0) {
-                    null
-                } else {
-                    TimetableCall(stop, visit.stopId, visit.sequence, visit.departure)
-                }
-            }
-            if (calls.isEmpty()) continue
-            val headsign = trip.headsign.ifBlank { stops[last.stopId]?.name.orEmpty() }
-            timetableTrips += TimetableTrip(
-                tripId = tripId,
-                service = serviceIndexes.getOrPut(trip.serviceId) { serviceIndexes.size },
-                destination = Destinations.clean(headsign),
-                calls = calls,
-            )
+        val directions = LinkedHashMap<Direction, Int>()
+        for (trip in trips) {
+            val headsign = trip.headsign.ifBlank { stops.places.getOrNull(trip.lastPlace)?.name.orEmpty() }
+            trip.direction = directions.getOrPut(Direction(trip.line, Names.tidy(headsign))) { directions.size }
         }
-        if (timetableTrips.isEmpty()) {
-            throw GtfsFormatException("Aucune course de tram trouvée aux arrêts suivis")
-        }
+        // On ne monte pas dans un véhicule qui termine ici : son arrivée n'est pas un départ.
+        visits.discard { trips[visits.trip[it]].lastSequence == visits.sequence[it] }
+        if (visits.size == 0) throw GtfsFormatException("Aucun départ dans les données")
 
-        val dates = readServiceDates(zip, serviceIndexes.keys)
+        val allDirections = directions.keys.toList()
+        val dates = readServiceDates(zip, services.keys)
+        val layout = arrange(stops, trips, visits, allDirections)
         return Timetable(
             zone = zone,
-            trips = timetableTrips,
-            services = serviceIndexes.keys.map { ServiceDays.of(dates[it].orEmpty()) },
-            routeIds = routes,
-            quays = quays,
-            stationNames = visits.values.asSequence().flatten().map { it.stopId }.distinct()
-                .associateWith { Destinations.clean(stops[it]?.name.orEmpty()) },
+            services = services.keys.map { ServiceDays.of(dates[it].orEmpty()) },
+            directions = allDirections,
+            stations = layout.stations,
+            trips = trips.map { TimetableTrip(it.id, it.service, allDirections[it.direction]) },
+            departures = buildDepartures(layout, visits),
         )
     }
 
-    private class Trip(val serviceId: String, val headsign: String)
+    /** Quai ou regroupement de quais, dans l'ordre du fichier. */
+    private class Place(val id: String, val name: String, val latitude: Double, val longitude: Double, val parent: String)
 
-    private class StopInfo(val name: String, val latitude: Double, val longitude: Double)
+    private class Stops(val places: List<Place>) {
+        val index = places.withIndex().associate { it.value.id to it.index }
 
-    private class Visit(val stopId: String, val sequence: Int, val departure: Int, val boarding: Boolean)
+        /** Regroupement auquel appartient chaque quai, à défaut le quai lui-même. */
+        val station = IntArray(places.size) { index[places[it].parent] ?: it }
+    }
+
+    private class Trip(val id: String, val line: Line, val service: Int, val headsign: String) {
+        var direction = -1
+        var lastSequence = -1
+        var lastPlace = -1
+    }
+
+    /** Passages de toutes les courses, en colonnes : il y en a plus de 500 000. */
+    private class Visits {
+        var size = 0
+            private set
+        var trip = IntArray(1 shl 16)
+            private set
+        var place = IntArray(1 shl 16)
+            private set
+        var sequence = IntArray(1 shl 16)
+            private set
+        var departure = IntArray(1 shl 16)
+            private set
+
+        fun add(trip: Int, place: Int, sequence: Int, departure: Int) {
+            if (size == this.trip.size) {
+                this.trip = this.trip.copyOf(size * 2)
+                this.place = this.place.copyOf(size * 2)
+                this.sequence = this.sequence.copyOf(size * 2)
+                this.departure = this.departure.copyOf(size * 2)
+            }
+            set(size++, trip, place, sequence, departure)
+        }
+
+        inline fun discard(unwanted: (Int) -> Boolean) {
+            var kept = 0
+            for (i in 0 until size) if (!unwanted(i)) set(kept++, trip[i], place[i], sequence[i], departure[i])
+            size = kept
+        }
+
+        fun set(index: Int, trip: Int, place: Int, sequence: Int, departure: Int) {
+            this.trip[index] = trip
+            this.place[index] = place
+            this.sequence[index] = sequence
+            this.departure[index] = departure
+        }
+    }
+
+    /** Arrêts triés par nom. Pour chaque quai : numéro de son arrêt, et rang dans celui-ci. */
+    private class Layout(val stations: List<Station>, val station: IntArray, val rank: IntArray)
 
     private fun readZone(zip: ZipFile): ZoneId =
         zip.csv("agency.txt") { csv ->
@@ -85,97 +116,153 @@ object GtfsTimetableReader {
             if (csv.next()) runCatching { ZoneId.of(csv[zone]) }.getOrNull() else null
         } ?: ZoneId.of("Europe/Paris")
 
-    /** Lignes de tram : `route_type` 0 (ou 900 à 906 en codification étendue), ou identifiant `TRAM`. */
-    private fun readTramRoutes(zip: ZipFile): Set<String> {
-        val routes = HashSet<String>()
+    private fun readLines(zip: ZipFile): Map<String, Line> {
+        val lines = HashMap<String, Line>()
         zip.requireCsv("routes.txt") { csv ->
             val id = csv.requireColumn("route_id")
+            val shortName = csv.column("route_short_name")
+            val longName = csv.column("route_long_name")
             val type = csv.column("route_type")
+            val color = csv.column("route_color")
+            val textColor = csv.column("route_text_color")
             while (csv.next()) {
-                val routeType = csv[type].toIntOrNull()
-                if (csv[id] == TRAM_ROUTE_ID || routeType == 0 || routeType in 900..906) routes += csv[id]
+                val background = LineColors.parse(csv[color]) ?: LineColors.DEFAULT
+                lines[csv[id]] = Line(
+                    id = csv[id],
+                    name = csv[shortName].ifEmpty { csv[longName].ifEmpty { csv[id] } },
+                    // 0 et 900 à 906 (codification étendue) désignent le tramway.
+                    mode = if (csv[type].toIntOrNull().let { it == 0 || it in 900..906 }) Mode.TRAM else Mode.BUS,
+                    color = background,
+                    textColor = LineColors.readable(LineColors.parse(csv[textColor]), background),
+                )
             }
         }
-        if (routes.isEmpty()) throw GtfsFormatException("Aucune ligne de tram dans les données")
-        return routes
+        return lines
     }
 
-    private fun readTrips(zip: ZipFile, routes: Set<String>): Map<String, Trip> {
-        val trips = HashMap<String, Trip>()
+    /** Courses triées par identifiant ; [services] reçoit les calendriers utilisés, dans l'ordre. */
+    private fun readTrips(zip: ZipFile, lines: Map<String, Line>, services: MutableMap<String, Int>): List<Trip> {
+        val trips = ArrayList<Trip>()
         zip.requireCsv("trips.txt") { csv ->
             val route = csv.requireColumn("route_id")
             val service = csv.requireColumn("service_id")
             val id = csv.requireColumn("trip_id")
             val headsign = csv.column("trip_headsign")
             while (csv.next()) {
-                if (csv[route] in routes) trips[csv[id]] = Trip(csv[service], csv[headsign])
+                val line = lines[csv[route]] ?: continue
+                trips += Trip(csv[id], line, services.getOrPut(csv[service]) { services.size }, csv[headsign])
             }
         }
+        trips.sortBy { it.id }
         return trips
     }
 
-    private fun readStops(zip: ZipFile): Map<String, StopInfo> {
-        val stops = HashMap<String, StopInfo>()
+    private fun readStops(zip: ZipFile): Stops {
+        val places = ArrayList<Place>()
         zip.requireCsv("stops.txt") { csv ->
             val id = csv.requireColumn("stop_id")
             val name = csv.column("stop_name")
             val latitude = csv.column("stop_lat")
             val longitude = csv.column("stop_lon")
+            val parent = csv.column("parent_station")
             while (csv.next()) {
-                stops[csv[id]] = StopInfo(
+                places += Place(
+                    id = csv[id],
                     name = csv[name],
                     latitude = csv[latitude].toDoubleOrNull() ?: Double.NaN,
                     longitude = csv[longitude].toDoubleOrNull() ?: Double.NaN,
+                    parent = csv[parent],
                 )
             }
         }
-        return stops
+        return Stops(places)
     }
 
-    /** Passages de chaque course de tram, triés par ordre de desserte. */
-    private fun readVisits(zip: ZipFile, trips: Map<String, Trip>): Map<String, List<Visit>> {
-        val visits = LinkedHashMap<String, MutableList<Visit>>()
+    private fun readVisits(zip: ZipFile, trips: List<Trip>, stops: Stops): Visits {
+        val indexes = HashMap<String, Int>(trips.size * 2)
+        trips.forEachIndexed { index, trip -> indexes[trip.id] = index }
+        val visits = Visits()
         zip.requireCsv("stop_times.txt") { csv ->
-            val trip = csv.requireColumn("trip_id")
-            val stop = csv.requireColumn("stop_id")
+            val tripId = csv.requireColumn("trip_id")
+            val stopId = csv.requireColumn("stop_id")
             val sequence = csv.requireColumn("stop_sequence")
             val departure = csv.column("departure_time")
             val arrival = csv.column("arrival_time")
             val pickup = csv.column("pickup_type")
             while (csv.next()) {
-                if (csv[trip] !in trips) continue
+                val index = indexes[csv[tripId]] ?: continue
+                val place = stops.index[csv[stopId]] ?: continue
                 val order = csv[sequence].toIntOrNull() ?: continue
-                visits.getOrPut(csv[trip]) { ArrayList() } += Visit(
-                    stopId = csv[stop],
-                    sequence = order,
-                    departure = parseTime(csv[departure].ifEmpty { csv[arrival] }),
-                    boarding = csv[pickup] != "1",
-                )
+                val trip = trips[index]
+                if (order > trip.lastSequence) {
+                    trip.lastSequence = order
+                    trip.lastPlace = place
+                }
+                val time = parseTime(csv[departure].ifEmpty { csv[arrival] })
+                if (time >= 0 && csv[pickup] != "1") visits.add(index, place, order, time)
             }
         }
-        visits.values.forEach { list -> list.sortBy { it.sequence } }
         return visits
     }
 
-    /**
-     * Quais de tram de chaque arrêt suivi : les identifiants connus s'ils sont desservis par le
-     * tram, sinon les quais desservis à proximité immédiate des coordonnées de référence.
-     */
-    private fun resolveQuays(
-        stops: Map<String, StopInfo>,
-        visits: Collection<List<Visit>>,
-    ): Map<TramStop, Set<String>> {
-        val served = visits.asSequence().flatten().map { it.stopId }.toHashSet()
-        return TramStop.entries.associateWith { stop ->
-            stop.quayIds.filterTo(HashSet()) { it in served }.ifEmpty {
-                served.filterTo(HashSet()) { id ->
-                    val info = stops[id]
-                    info != null && distanceMeters(
-                        stop.latitude, stop.longitude, info.latitude, info.longitude,
-                    ) <= QUAY_SEARCH_RADIUS_METERS
-                }
-            }
+    /** Regroupe les quais desservis par arrêt et classe les départs possibles de chacun. */
+    private fun arrange(stops: Stops, trips: List<Trip>, visits: Visits, directions: List<Direction>): Layout {
+        val quays = HashMap<Int, MutableSet<Int>>()
+        val frequency = HashMap<Int, IntArray>()
+        for (i in 0 until visits.size) {
+            val station = stops.station[visits.place[i]]
+            quays.getOrPut(station) { LinkedHashSet() } += visits.place[i]
+            frequency.getOrPut(station) { IntArray(directions.size) }[trips[visits.trip[i]].direction]++
         }
+        val names = quays.keys.associateWith { Names.tidy(stops.places[it].name) }
+        val sorted = quays.keys.sortedWith(compareBy(Collator.getInstance(Locale.FRENCH)) { names.getValue(it) })
+
+        val stationOfQuay = IntArray(stops.places.size)
+        val rankInStation = IntArray(stops.places.size)
+        val stations = sorted.mapIndexed { index, station ->
+            val platforms = quays.getValue(station).toList()
+            platforms.forEachIndexed { rank, quay ->
+                stationOfQuay[quay] = index
+                rankInStation[quay] = rank
+            }
+            val counts = frequency.getValue(station)
+            // Pour chaque ligne, les destinations habituelles précèdent les services partiels.
+            val order = compareBy<Int, Line>(Line.DISPLAY_ORDER) { directions[it].line }
+                .thenByDescending { counts[it] }
+                .thenBy { directions[it].destination }
+            val place = stops.places[station]
+            Station(
+                id = place.id,
+                name = names.getValue(station),
+                latitude = place.latitude,
+                longitude = place.longitude,
+                quayIds = platforms.map { stops.places[it].id },
+                directions = counts.indices.filter { counts[it] > 0 }.sortedWith(order).map { directions[it] },
+            )
+        }
+        return Layout(stations, stationOfQuay, rankInStation)
+    }
+
+    /** Range les départs par arrêt. */
+    private fun buildDepartures(layout: Layout, visits: Visits): DepartureTable {
+        val offsets = IntArray(layout.stations.size + 1)
+        for (i in 0 until visits.size) offsets[layout.station[visits.place[i]] + 1]++
+        for (station in layout.stations.indices) offsets[station + 1] += offsets[station]
+
+        val next = offsets.copyOf()
+        val records = ByteBuffer.allocate(visits.size * DepartureTable.RECORD_BYTES)
+        for (i in 0 until visits.size) {
+            val quay = visits.place[i]
+            DepartureTable.put(
+                records = records,
+                position = next[layout.station[quay]]++,
+                trip = visits.trip[i],
+                quay = layout.rank[quay],
+                sequence = visits.sequence[i],
+                seconds = visits.departure[i],
+            )
+        }
+        return DepartureTable(offsets, records)
     }
 
     private fun readServiceDates(zip: ZipFile, services: Set<String>): Map<String, Set<LocalDate>> {

@@ -2,6 +2,7 @@ package fr.tramreims.engine
 
 import fr.tramreims.TUESDAY
 import fr.tramreims.at
+import fr.tramreims.realtime.RealtimeFeed
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -10,8 +11,8 @@ import org.junit.Test
 class RefreshPolicyTest {
     private val now = at(TUESDAY, "14:32:00")
 
-    private fun maxAge(locked: Boolean, live: Boolean, minutes: Long? = 4) =
-        RefreshPolicy.maxAge(locked, live, minutes?.let { now + Duration.ofMinutes(it) }, now)
+    private fun maxAge(locked: Boolean, live: Boolean, metered: Boolean = true, minutes: Long? = 4) =
+        RefreshPolicy.maxAge(locked, live, metered, minutes?.let { now + Duration.ofMinutes(it) }, now)
 
     @Test
     fun `suivi en direct sur l'écran de verrouillage - trente secondes`() {
@@ -24,9 +25,15 @@ class RefreshPolicyTest {
     }
 
     @Test
+    fun `téléphone déverrouillé - ménage le forfait, pas le Wi-Fi`() {
+        assertTrue(maxAge(locked = false, live = false, metered = true) >= Duration.ofMinutes(3))
+        assertTrue(maxAge(locked = false, live = false, metered = false) < Duration.ofMinutes(1))
+    }
+
+    @Test
     fun `le temps réel est toujours redemandé avant de se périmer`() {
-        for (locked in listOf(true, false)) for (live in listOf(true, false)) {
-            assertTrue(maxAge(locked, live) < fr.tramreims.realtime.RealtimeFeed.MAX_AGE)
+        for (locked in listOf(true, false)) for (live in listOf(true, false)) for (metered in listOf(true, false)) {
+            assertTrue(maxAge(locked, live, metered) < RealtimeFeed.MAX_AGE)
         }
     }
 

@@ -1,42 +1,31 @@
 package fr.tramreims.realtime
 
-import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 /**
- * Décode un flux GTFS-Realtime en ne gardant que les courses retenues par [keep].
+ * Décode un flux GTFS-Realtime.
  *
  * Numéros de champs : https://gtfs.org/documentation/realtime/proto/
  */
-class RealtimeFeedReader(private val keep: (tripId: String, routeId: String) -> Boolean) {
+object RealtimeFeedReader {
+
+    @Throws(MalformedFeedException::class)
 
     fun read(bytes: ByteArray): RealtimeFeed {
         var timestamp: Instant? = null
         val trips = ArrayList<TripUpdate>()
-        val compact = ByteArrayOutputStream()
         val reader = ProtoReader(bytes)
         while (true) {
-            val start = reader.position
             when (reader.nextField()) {
                 0 -> break
-                1 -> {
-                    timestamp = readHeaderTimestamp(reader.readMessage())
-                    compact.write(bytes, start, reader.position - start)
-                }
-                2 -> readEntity(reader.readMessage())?.let {
-                    trips += it
-                    compact.write(bytes, start, reader.position - start)
-                }
+                1 -> timestamp = readHeaderTimestamp(reader.readMessage())
+                2 -> readEntity(reader.readMessage())?.let { trips += it }
                 else -> reader.skip()
             }
         }
-        return RealtimeFeed(
-            timestamp = timestamp ?: throw MalformedFeedException("Flux temps réel sans horodatage"),
-            trips = trips,
-            compact = compact.toByteArray(),
-        )
+        return RealtimeFeed(timestamp ?: throw MalformedFeedException("Flux temps réel sans horodatage"), trips)
     }
 
     private fun readHeaderTimestamp(reader: ProtoReader): Instant? {
@@ -70,12 +59,7 @@ class RealtimeFeedReader(private val keep: (tripId: String, routeId: String) -> 
         while (true) {
             when (reader.nextField()) {
                 0 -> break
-                1 -> {
-                    val trip = readTripDescriptor(reader.readMessage())
-                    // Une course de bus est écartée dès son identification.
-                    if (!keep(trip.tripId, trip.routeId)) return null
-                    descriptor = trip
-                }
+                1 -> descriptor = readTripDescriptor(reader.readMessage())
                 2 -> stopTimes += readStopTimeUpdate(reader.readMessage())
                 5 -> delay = reader.readInt()
                 else -> reader.skip()

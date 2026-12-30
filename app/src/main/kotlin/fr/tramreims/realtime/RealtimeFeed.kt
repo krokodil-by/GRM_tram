@@ -4,17 +4,18 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 
-/** Contenu du flux GTFS-Realtime, limité aux courses de tram. */
+/** Contenu du flux GTFS-Realtime, pour toutes les lignes du réseau. */
 class RealtimeFeed(
     /** Date de production du flux, indiquée par l'exploitant. */
     val timestamp: Instant,
     val trips: List<TripUpdate>,
-    /** Le même flux réduit aux courses retenues, pour l'enregistrer à moindre coût. */
-    val compact: ByteArray = ByteArray(0),
 ) {
     /**
      * Au-delà de ce délai, les heures du flux ne sont plus présentées comme du temps réel :
      * l'affichage revient à la grille théorique.
+     *
+     * L'exploitant publie en général toutes les 75 secondes, mais laisse parfois passer quatre
+     * minutes ; une limite plus basse ferait disparaître le temps réel sans raison.
      */
     fun isFresh(now: Instant): Boolean = Duration.between(timestamp, now) <= MAX_AGE
 
@@ -22,7 +23,7 @@ class RealtimeFeed(
     fun cancellationsApply(now: Instant): Boolean = Duration.between(timestamp, now) <= CANCELLATION_MAX_AGE
 
     companion object {
-        val MAX_AGE: Duration = Duration.ofMinutes(3)
+        val MAX_AGE: Duration = Duration.ofMinutes(5)
         val CANCELLATION_MAX_AGE: Duration = Duration.ofHours(1)
     }
 }
@@ -64,4 +65,15 @@ class StopTimeUpdate(
 enum class StopRelationship { SCHEDULED, SKIPPED, NO_DATA }
 
 /** Prévision absolue ([time]) ou relative à la grille théorique ([delaySeconds]). */
-class StopTimeEvent(val time: Instant?, val delaySeconds: Int?)
+class StopTimeEvent(val time: Instant?, val delaySeconds: Int?) {
+    /**
+     * Heure prévue pour un passage théorique à [scheduled], ou null si ce n'est pas une mesure :
+     * l'exploitant recopie la grille, sans écart, pour les véhicules qu'il ne suit pas.
+     */
+    fun forecast(scheduled: Instant): Instant? =
+        if (delaySeconds == null) {
+            time?.takeIf { it != scheduled }
+        } else {
+            time ?: scheduled.plusSeconds(delaySeconds.toLong())
+        }
+}

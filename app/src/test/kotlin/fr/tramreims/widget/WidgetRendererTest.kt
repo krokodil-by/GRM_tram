@@ -7,23 +7,31 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.os.Parcel
 import android.util.SizeF
 import android.view.View
 import android.view.View.MeasureSpec
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import fr.tramreims.R
 import fr.tramreims.Samples
+import fr.tramreims.data.Issue
 import fr.tramreims.data.TramState
+import fr.tramreims.gtfs.LineColors
+import fr.tramreims.model.Direction
+import fr.tramreims.model.Display
+import fr.tramreims.model.Theme
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -33,31 +41,101 @@ import org.robolectric.annotation.GraphicsMode
 class WidgetRendererTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
+    /** Un favori à plusieurs lignes, sur la hauteur habituelle d'un emplacement d'écran de verrouillage. */
+    private val lockScreen = SizeF(360f, 240f)
+
     @Test
-    fun `affiche l'arrêt, les destinations et les attentes`() {
-        val view = render(Samples.danton, SizeF(400f, 190f))
+    fun `affiche l'arrêt, les lignes, les destinations et les attentes`() {
         assertEquals(
             listOf(
                 "Danton-Rauseo", "14:31",
-                "Neufchâtel", "puis 11 min", "4", "min",
-                "Gare Champagne TGV", "puis 19 min (théorique)", "7", "min",
+                "TRAM", "Neufchâtel", "puis 11 min", "4", "min",
+                "TRAM", "Gare Champagne TGV", "puis 19 min (théorique)", "7", "min",
             ),
-            texts(view),
+            texts(render(Samples.danton, SizeF(400f, 190f))),
         )
     }
 
     @Test
+    fun `chaque ligne porte son nom et sa couleur officielle, avec l'icône de son mode`() {
+        val rows = rows(render(Samples.hub, lockScreen))
+        assertEquals(listOf("TRAM", "TRAM", "C", "E2"), rows.map { it.findViewById<TextView>(R.id.line_name).text })
+        val colors = rows.map { it.findViewById<View>(R.id.line).backgroundTintList!!.defaultColor }
+        assertEquals(listOf(Samples.tram, Samples.tram, Samples.busC, Samples.busE2).map { it.color }, colors)
+        assertEquals(Samples.busE2.textColor, rows[3].findViewById<TextView>(R.id.line_name).currentTextColor)
+        val icons = rows.map { shadowOf(it.findViewById<ImageView>(R.id.line_mode).drawable).createdFromResId }
+        assertEquals(listOf(R.drawable.ic_tram, R.drawable.ic_tram, R.drawable.ic_bus, R.drawable.ic_bus), icons)
+    }
+
+    @Test
+    fun `montre autant de passages que la hauteur le permet, les plus proches d'abord`() {
+        fun lines(height: Float, display: Display = Display()) =
+            rows(render(Samples.hub.copy(display = display), SizeF(360f, height))).size
+        assertEquals(listOf(2, 2, 3, 4, 5, 6, 6), listOf(100f, 140f, 180f, 230f, 270f, 310f, 700f).map { lines(it) })
+        assertEquals("limite choisie", 2, lines(310f, Display(rows = 2)))
+        // Sur deux lignes, le bus C (1 min) et le tram (2 min) passent avant les autres.
+        val closest = rows(render(Samples.hub, SizeF(360f, 140f))).map { it.findViewById<TextView>(R.id.line_name).text }
+        assertEquals(listOf("TRAM", "C"), closest)
+    }
+
+    @Test
+    fun `le passage suivant est facultatif`() {
+        val without = Samples.danton.copy(display = Display(second = false))
+        for (size in listOf(SizeF(400f, 190f), SizeF(180f, 230f))) {
+            assertTrue(texts(render(Samples.danton, size)).any { it.startsWith("puis") })
+            assertTrue(texts(render(without, size)).none { it.startsWith("puis") })
+        }
+    }
+
+    @Test
+    fun `le thème choisi l'emporte sur celui du téléphone`() {
+        fun background(theme: Theme, night: Boolean): Int =
+            render(Samples.danton.copy(display = Display(theme = theme)), lockScreen, night = night)
+                .findViewById<View>(android.R.id.background).backgroundTintList!!.defaultColor
+
+        val light = background(Theme.SYSTEM, night = false)
+        val dark = background(Theme.SYSTEM, night = true)
+        assertTrue(Color.luminance(light) > 0.7f && Color.luminance(dark) < 0.1f)
+        for (night in listOf(false, true)) {
+            assertEquals(light, background(Theme.LIGHT, night))
+            assertEquals(dark, background(Theme.DARK, night))
+        }
+    }
+
+    @Test
+    fun `les textes ressortent nettement sur le fond, dans tous les thèmes`() {
+        for (theme in Theme.entries) for (night in listOf(false, true)) {
+            val view = render(Samples.danton.copy(display = Display(theme = theme)), lockScreen, night = night)
+            val background = view.findViewById<View>(android.R.id.background).backgroundTintList!!.defaultColor
+            for (text in visible(view).filterIsInstance<TextView>().filter { it.id != R.id.line_name }) {
+                val contrast = LineColors.contrast(text.currentTextColor, background)
+                assertTrue("« ${text.text} » $theme $night : $contrast", contrast >= 4.5)
+            }
+        }
+    }
+
+    @Test
+    fun `l'icône d'en-tête distingue le choix automatique du favori imposé`() {
+        fun icon(state: TramState) =
+            shadowOf(render(state, lockScreen).findViewById<ImageView>(R.id.icon).drawable).createdFromResId
+        assertEquals(R.drawable.ic_nearest, icon(Samples.danton))
+        assertEquals(R.drawable.ic_pin, icon(Samples.gareTgv))
+    }
+
+    @Test
     fun `annonce clairement les horaires théoriques`() {
-        val view = render(Samples.theoretical, SizeF(400f, 190f))
-        assertTrue("Horaires théoriques" in texts(view))
-        assertTrue(visible(view).none { it.id == R.id.realtime })
+        for ((width, title) in listOf(400f to "Horaires théoriques", 300f to "Théorique", 180f to "Théorique")) {
+            val view = render(Samples.theoretical, SizeF(width, 190f))
+            assertTrue("$width", title in texts(view))
+            assertTrue(visible(view).none { it.id == R.id.realtime })
+        }
     }
 
     @Test
     fun `chaque passage théorique isolé est signalé, quelle que soit la taille`() {
         for (size in listOf(SizeF(170f, 230f), SizeF(280f, 230f), SizeF(400f, 230f), SizeF(170f, 100f), SizeF(400f, 100f))) {
-            val view = render(Samples.dantonTheoreticalFirst, size)
-            assertTrue("$size : ${texts(view)}", texts(view).any { it.startsWith("théorique") })
+            val texts = texts(render(Samples.dantonTheoreticalFirst, size))
+            assertTrue("$size : $texts", texts.any { it.startsWith("théo") })
         }
     }
 
@@ -69,63 +147,121 @@ class WidgetRendererTest {
     }
 
     @Test
-    fun `aucun texte n'est tronqué dans les gabarits courants`() {
-        val states = listOf(
-            Samples.danton, Samples.gareTgv, Samples.theoretical, Samples.dantonPartialServices, Samples.night,
-        )
-        val widths = listOf(170f, 220f, 280f, 330f, 400f)
-        val heights = listOf(100f, 120f, 136f, 178f, 190f, 220f, 290f)
-        for (state in states) {
-            for (size in widths.flatMap { width -> heights.map { SizeF(width, it) } }) {
-                for (text in visible(render(state, size)).filterIsInstance<TextView>()) {
-                    val ellipsized = text.layout.lineCount > 0 && text.layout.getEllipsisCount(0) > 0
-                    assertTrue("« ${text.text} » tronqué en $size", !ellipsized)
-                    assertTrue("« ${text.text} » coupé en hauteur en $size", text.height >= text.layout.height)
-                }
+    fun `sans passage, explique pourquoi`() {
+        for ((state, start) in listOf(
+            Samples.noTimetable to "Horaires indisponibles",
+            Samples.noTimetable.copy(refreshing = true) to "Chargement",
+            Samples.noFavorite to "Aucun arrêt favori",
+            Samples.danton.copy(board = null, issue = Issue.STOP_REMOVED) to "Cet arrêt ne figure plus",
+        )) {
+            for (size in listOf(lockScreen, SizeF(170f, 100f))) {
+                assertTrue("$start $size", texts(render(state, size)).any { it.startsWith(start) })
             }
         }
     }
 
-    /** Planche de contrôle visuel : build/apercus/widget.png */
+    @Test
+    fun `aucun texte n'est tronqué dans les gabarits courants`() {
+        val states = listOf(
+            Samples.danton, Samples.gareTgv, Samples.theoretical, Samples.dantonPartialServices,
+            Samples.dantonTheoreticalFirst, Samples.night, Samples.nightWithRealtime, Samples.hub,
+        )
+        val widths = listOf(180f, 220f, 300f, 330f, 360f, 400f)
+        val heights = listOf(100f, 120f, 136f, 178f, 190f, 220f, 240f, 290f, 480f)
+        for (state in states) {
+            for (size in widths.flatMap { width -> heights.map { SizeF(width, it) } } + SizeF(280f, 190f)) {
+                assertComplete(render(state, size), "$size")
+            }
+        }
+    }
+
+    @Test
+    fun `aucun texte n'est tronqué sur l'écran de verrouillage quand la police est agrandie`() {
+        for (state in listOf(Samples.danton, Samples.theoretical, Samples.dantonPartialServices, Samples.nightWithRealtime, Samples.hub)) {
+            for (scale in listOf(0.85f, 1.15f, 1.3f, 1.5f, 1.8f, 2f)) {
+                assertComplete(render(state, lockScreen, fontScale = scale), "police × $scale")
+            }
+        }
+    }
+
+    private fun assertComplete(view: View, case: String) {
+        for (text in visible(view).filterIsInstance<TextView>()) {
+            val ellipsized = text.layout.lineCount > 0 && text.layout.getEllipsisCount(0) > 0
+            assertTrue("« ${text.text} » tronqué : $case", !ellipsized)
+            assertTrue("« ${text.text} » coupé en hauteur : $case", text.height >= text.layout.height)
+        }
+    }
+
+    @Test
+    fun `le widget reste très en dessous de la limite de taille d'Android`() {
+        val intent = PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
+        // Le plus grand pôle du réseau : douze lignes et vingt-deux destinations.
+        val directions = (1..22).map { Samples.passages(Direction(Samples.busU5, "Destination numéro $it"), it, it + 15) }
+        val busiest = Samples.hub.copy(board = Samples.hub.board!!.copy(directions = directions))
+        for (state in listOf(Samples.dantonPartialServices, busiest)) {
+            val parcel = Parcel.obtain()
+            WidgetRenderer(context, intent, intent).render(state, Samples.now, true).writeToParcel(parcel, 0)
+            // Une transaction système est plafonnée à 1 Mo, partagé avec les autres échanges en cours.
+            assertTrue("${parcel.dataSize()} octets", parcel.dataSize() < 300_000)
+            parcel.recycle()
+        }
+    }
+
+    /** Planche de contrôle visuel : build/apercus/widget_*.png */
     @Test
     fun `dessine une planche de tous les états`() {
         val cases = listOf(
-            Triple("danton", Samples.danton, SizeF(400f, 190f)),
-            Triple("partiels", Samples.dantonPartialServices, SizeF(400f, 230f)),
-            Triple("gare", Samples.gareTgv, SizeF(400f, 190f)),
+            Triple("danton", Samples.danton, lockScreen),
+            Triple("pole", Samples.hub, lockScreen),
+            Triple("pole_haut", Samples.hub, SizeF(360f, 320f)),
+            Triple("partiels", Samples.dantonPartialServices, lockScreen),
+            Triple("gare", Samples.gareTgv, lockScreen),
             Triple("theorique", Samples.theoretical, SizeF(400f, 190f)),
             Triple("nuit", Samples.night, SizeF(400f, 190f)),
             Triple("vide", Samples.noTimetable, SizeF(400f, 190f)),
-            Triple("colonnes", Samples.danton, SizeF(400f, 100f)),
-            Triple("gare_1", Samples.gareTgv, SizeF(400f, 100f)),
-            Triple("colonnes_mixtes", Samples.dantonTheoreticalFirst, SizeF(400f, 100f)),
-            Triple("etroit", Samples.danton, SizeF(180f, 190f)),
-            Triple("moyen", Samples.theoretical, SizeF(280f, 190f)),
+            Triple("plat", Samples.danton, SizeF(400f, 100f)),
+            Triple("plat_1", Samples.gareTgv, SizeF(400f, 100f)),
+            Triple("plat_mixte", Samples.hub, SizeF(400f, 100f)),
+            Triple("etroit", Samples.hub, SizeF(200f, 220f)),
+            Triple("etroit_theorique", Samples.dantonTheoreticalFirst, SizeF(180f, 160f)),
+            Triple("moyen", Samples.theoretical, SizeF(300f, 190f)),
             Triple("etroit_1", Samples.danton, SizeF(180f, 100f)),
-            Triple("grand", Samples.danton, SizeF(400f, 280f)),
         )
+        for (scale in listOf(1.3f, 2f)) {
+            save(render(Samples.hub, lockScreen, fontScale = scale), "police_${(scale * 100).toInt()}", night = false)
+        }
         for (night in listOf(false, true)) {
             for ((name, state, size) in cases) {
-                val view = render(state, size, night = night)
-                val bitmap = Bitmap.createBitmap(view.width + 40, view.height + 40, Bitmap.Config.ARGB_8888)
-                val canvas = Canvas(bitmap)
-                canvas.drawColor(if (night) Color.rgb(20, 40, 60) else Color.rgb(190, 205, 220))
-                canvas.translate(20f, 20f)
-                view.draw(canvas)
-                val file = File("build/apercus/widget_${name}_${if (night) "sombre" else "clair"}.png")
-                file.parentFile!!.mkdirs()
-                file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                save(render(state, size, night = night), "${name}_${if (night) "sombre" else "clair"}", night)
             }
         }
     }
 
-    private fun render(state: TramState, size: SizeF, countdown: Boolean = true, night: Boolean = false): View {
+    private fun save(view: View, name: String, night: Boolean) {
+        val bitmap = Bitmap.createBitmap(view.width + 40, view.height + 40, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(if (night) Color.rgb(20, 40, 60) else Color.rgb(190, 205, 220))
+        canvas.translate(20f, 20f)
+        view.draw(canvas)
+        val file = File("build/apercus/widget_$name.png")
+        file.parentFile!!.mkdirs()
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun render(
+        state: TramState,
+        size: SizeF,
+        countdown: Boolean = true,
+        night: Boolean = false,
+        fontScale: Float = 1f,
+    ): View {
         val configuration = Configuration(context.resources.configuration).apply {
             uiMode = if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            this.fontScale = fontScale
         }
         val themed = context.createConfigurationContext(configuration)
         val intent = PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
-        val views = WidgetRenderer(context, onOpen = intent, onRefresh = intent).render(state, Samples.now, countdown)
+        val views = WidgetRenderer(themed, onOpen = intent, onRefresh = intent).render(state, Samples.now, countdown)
         val density = context.resources.displayMetrics.density
         val parent = FrameLayout(themed)
         // Choix du gabarit par le système, comme le fait le lanceur (méthode interne d'Android).
@@ -146,6 +282,8 @@ class WidgetRendererTest {
         view is ViewGroup -> listOf(view) + (0 until view.childCount).flatMap { visible(view.getChildAt(it)) }
         else -> listOf(view)
     }
+
+    private fun rows(view: View): List<View> = visible(view).filter { it.id == R.id.row }
 
     private fun texts(view: View): List<String> =
         visible(view).filterIsInstance<TextView>().map { it.text.toString() }

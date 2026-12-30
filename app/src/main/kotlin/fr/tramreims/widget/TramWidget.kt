@@ -2,6 +2,7 @@ package fr.tramreims.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY
 import android.appwidget.AppWidgetProvider
 import android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN
 import android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD
@@ -16,7 +17,7 @@ import fr.tramreims.tramApp
 import fr.tramreims.ui.MainActivity
 import java.time.Instant
 
-/** Widget des prochains trams, pour l'écran d'accueil comme pour l'écran de verrouillage. */
+/** Widget des prochains passages, pour l'écran d'accueil comme pour l'écran de verrouillage. */
 class TramWidget : AppWidgetProvider() {
 
     /** Appelé par Android à l'ajout du widget, au démarrage du téléphone et après une mise à jour. */
@@ -30,6 +31,18 @@ class TramWidget : AppWidgetProvider() {
     companion object {
         fun isInstalled(context: Context): Boolean =
             AppWidgetManager.getInstance(context).getAppWidgetIds(provider(context)).isNotEmpty()
+
+        /**
+         * Faux si l'on est sûr que personne ne voit le widget : téléphone déverrouillé, alors qu'il
+         * n'est posé que sur l'écran de verrouillage.
+         */
+        fun mayBeVisible(context: Context): Boolean {
+            if (context.tramApp.isLocked) return true
+            val manager = AppWidgetManager.getInstance(context)
+            return manager.getAppWidgetIds(provider(context)).any { id ->
+                manager.getAppWidgetOptions(id).getInt(OPTION_APPWIDGET_HOST_CATEGORY) != WIDGET_CATEGORY_KEYGUARD
+            }
+        }
 
         fun draw(context: Context, state: TramState) {
             if (!isInstalled(context)) return
@@ -45,17 +58,20 @@ class TramWidget : AppWidgetProvider() {
 
         /**
          * Montre de vrais horaires dans les sélecteurs de widgets du lanceur et de l'écran de
-         * verrouillage. Android limite ces publications : une seule suffit.
+         * verrouillage. Android limite ces publications : une seule suffit pour chaque version
+         * installée de l'application.
          */
         fun publishPreview(context: Context, state: TramState) {
-            if (state.board?.destinations.isNullOrEmpty()) return
-            val manager = AppWidgetManager.getInstance(context)
-            if (manager.getWidgetPreview(provider(context), null, WIDGET_CATEGORY_KEYGUARD) != null) return
-            manager.setWidgetPreview(
+            if (state.board?.directions.isNullOrEmpty()) return
+            val settings = context.tramApp.settings
+            val installed = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+            if (settings.previewedVersion == installed) return
+            val published = AppWidgetManager.getInstance(context).setWidgetPreview(
                 provider(context),
                 WIDGET_CATEGORY_HOME_SCREEN or WIDGET_CATEGORY_KEYGUARD,
                 renderer(context).render(state, Instant.now(), countdown = true),
             )
+            if (published) settings.previewedVersion = installed
         }
 
         private fun provider(context: Context) = ComponentName(context, TramWidget::class.java)

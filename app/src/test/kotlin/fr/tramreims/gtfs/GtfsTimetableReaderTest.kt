@@ -1,33 +1,79 @@
 package fr.tramreims.gtfs
 
 import fr.tramreims.FakeGtfs
+import fr.tramreims.FakeGtfs.DANTON
+import fr.tramreims.FakeGtfs.GARE_TGV
 import fr.tramreims.TUESDAY
-import fr.tramreims.model.TramStop
+import fr.tramreims.model.Mode
+import fr.tramreims.model.Timetable
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GtfsTimetableReaderTest {
+    private fun Timetable.callsAt(station: String) = callsAt(station(station)!!)
 
     @Test
-    fun `ne garde que les courses de tram`() {
-        val timetable = FakeGtfs.timetable(
-            FakeGtfs.south("T1", "10:00"),
-            FakeGtfs.Trip("BUS1", "QUELQUE PART", "10:00", listOf("286", "900"), route = "7"),
-        )
-        assertEquals(listOf("T1"), timetable.trips.map { it.tripId })
-        assertEquals(setOf("TRAM"), timetable.routeIds)
+    fun `lit toutes les lignes, avec leur mode, leur nom et leur couleur`() {
+        val timetable = FakeGtfs.timetable(FakeGtfs.south("T1", "10:00"), FakeGtfs.bus("B1", "10:00"))
+        assertEquals(listOf("B1", "T1"), timetable.trips.map { it.id })
+        val tram = timetable.line("TRAM")!!
+        assertEquals(Mode.TRAM, tram.mode)
+        assertEquals("TRAM", tram.name)
+        assertEquals(0xFFE0001B.toInt(), tram.color)
+        assertEquals(0xFFFFFFFF.toInt(), tram.textColor)
+        val bus = timetable.line("U21")!!
+        assertEquals(Mode.BUS, bus.mode)
+        assertEquals("21", bus.name)
     }
 
     @Test
-    fun `l'arrivée au terminus n'est pas un départ`() {
-        val timetable = FakeGtfs.timetable(FakeGtfs.south("T1", "10:00"), FakeGtfs.north("T2", "10:00"))
-        val gareCalls = timetable.trips.flatMap { trip -> trip.calls.map { trip to it } }
-            .filter { it.second.stop == TramStop.GARE_CHAMPAGNE_TGV }
-        assertEquals(listOf("T2"), gareCalls.map { it.first.tripId })
+    fun `regroupe les quais par arrêt et compte leurs départs`() {
+        val timetable = FakeGtfs.timetable(
+            FakeGtfs.south("S1", "10:00"),
+            FakeGtfs.north("N1", "10:00"),
+            FakeGtfs.north("N2", "10:20"),
+            FakeGtfs.bus("B1", "10:00"),
+        )
+        val danton = timetable.station(DANTON)!!
+        assertEquals("Danton-Rauseo", danton.name)
+        assertEquals(setOf("286", "287"), danton.quayIds.toSet())
+        assertEquals(danton, timetable.stationOfQuay("287"))
+        assertEquals(listOf("Neufchâtel", "Gare Champagne TGV"), danton.directions.map { it.destination })
+        assertEquals(
+            listOf("N1 287 3 37200", "N2 287 3 38400", "S1 286 2 36600"),
+            timetable.callsAt(DANTON).map { "${it.trip.id} ${it.quayId} ${it.sequence} ${it.departureSeconds}" }.sorted(),
+        )
+        // Tram puis bus à la gare ; l'arrivée du tram S1 n'y est pas un départ.
+        assertEquals(listOf("TRAM", "21"), timetable.station(GARE_TGV)!!.lines.map { it.name })
+        assertEquals(listOf("B1", "N1", "N2"), timetable.callsAt(GARE_TGV).map { it.trip.id }.sorted())
+    }
+
+    @Test
+    fun `un quai sans regroupement forme un arrêt à lui seul`() {
+        val timetable = FakeGtfs.timetable(FakeGtfs.Trip("B1", "DEPOT", "10:00", listOf("900", "776"), route = "U2"))
+        val station = timetable.station("900")!!
+        assertEquals("C.C. Cormontreuil, Nord", station.name)
+        assertEquals(listOf("900"), station.quayIds)
+        assertEquals(1, timetable.callsAt(station).size)
+    }
+
+    @Test
+    fun `les arrêts sont triés par nom, ceux que rien ne dessert sont absents`() {
+        val timetable = FakeGtfs.timetable(FakeGtfs.south("S1", "10:00"))
+        assertEquals(listOf("Danton-Rauseo", "Hôpital Debré", "Neufchâtel"), timetable.stations.map { it.name })
+        assertNull(timetable.station(GARE_TGV))
+    }
+
+    @Test
+    fun `reconnaît les courses connues`() {
+        val timetable = FakeGtfs.timetable(FakeGtfs.south("S2", "10:00"), FakeGtfs.south("S1", "11:00"), FakeGtfs.bus("B1", "10:00"))
+        assertTrue(listOf("B1", "S1", "S2").all(timetable::hasTrip))
+        assertFalse(timetable.hasTrip("S3"))
     }
 
     @Test
@@ -44,7 +90,7 @@ class GtfsTimetableReaderTest {
             FakeGtfs.south("DIMANCHE", "10:00", service = "SUNDAY"),
         )
         fun runs(trip: String, date: LocalDate) =
-            timetable.services[timetable.trips.single { it.tripId == trip }.service].runsOn(date)
+            timetable.services[timetable.trips.single { it.id == trip }.service].runsOn(date)
 
         assertTrue(runs("SEMAINE", TUESDAY))
         assertFalse(runs("DIMANCHE", TUESDAY))
@@ -57,37 +103,16 @@ class GtfsTimetableReaderTest {
     }
 
     @Test
-    fun `retrouve les quais par leur position si les identifiants changent`() {
-        val renumbered = FakeGtfs.base.getValue("stops.txt").replace("\n286,", "\n5286,").replace("\n287,", "\n5287,")
-        val timetable = FakeGtfs.timetable(
-            FakeGtfs.Trip("T1", "GARE CHAMPAGNE TGV", "10:00", listOf("100", "5287", "300", "776")),
-            overrides = mapOf("stops.txt" to renumbered),
-        )
-        assertEquals(setOf("5287"), timetable.quays[TramStop.DANTON_RAUSEO])
-        assertEquals(TramStop.DANTON_RAUSEO, timetable.trips.single().calls.single().stop)
-    }
-
-    @Test
     fun `la destination vient du dernier arrêt si la girouette est vide`() {
         val timetable = FakeGtfs.timetable(FakeGtfs.north("T1", "10:00", headsign = ""))
-        assertEquals("Neufchâtel", timetable.trips.single().destination)
+        assertEquals("Neufchâtel", timetable.trips.single().direction.destination)
     }
 
     @Test
-    fun `refuse une archive sans tram`() {
-        val archive = FakeGtfs.archive(overrides = mapOf("routes.txt" to "route_id,route_type\n7,3\n"))
+    fun `refuse une archive sans aucun départ`() {
+        val archive = FakeGtfs.archive()
         assertThrows(GtfsFormatException::class.java) { GtfsTimetableReader.read(archive) }
         archive.delete()
-    }
-
-    @Test
-    fun `met en forme les destinations`() {
-        assertEquals("Neufchâtel", Destinations.clean("NEUFCHATEL"))
-        assertEquals("Hôpital Debré", Destinations.clean("Hopital Debré"))
-        assertEquals("Léon Blum", Destinations.clean("LÉON-BLUM"))
-        assertEquals("Place de la République", Destinations.clean("PLACE DE LA RÉPUBLIQUE"))
-        assertEquals("Boulingrin", Destinations.clean("Boulingrin"))
-        assertEquals("Gare TGV", Destinations.shorten("Gare Champagne TGV"))
     }
 
     @Test

@@ -1,7 +1,12 @@
 package fr.tramreims.engine
 
 import android.content.res.Resources
+import androidx.annotation.StringRes
 import fr.tramreims.R
+import fr.tramreims.data.Issue
+import fr.tramreims.data.TramState
+import fr.tramreims.model.Line
+import fr.tramreims.model.Mode
 import fr.tramreims.model.Passage
 import fr.tramreims.model.PassageStatus
 import java.time.Instant
@@ -23,12 +28,12 @@ class Wording(
         if (countdown) WaitTime.until(passage.expected, now, zone) else WaitTime.atClock(passage.expected, zone)
 
     /**
-     * Deuxième ligne d'une destination : « puis 11 min », avec les mentions nécessaires pour ne
-     * jamais laisser passer un horaire théorique pour du temps réel.
+     * Deuxième ligne d'une destination : « puis 11 min », avec la mention « théorique » dès que l'un
+     * des passages l'est, pour ne jamais le laisser passer pour du temps réel.
      *
      * [announceTheoretical] vaut faux lorsque l'en-tête annonce déjà des horaires théoriques.
-     * [short] réduit la ligne à l'essentiel : faute de place pour préciser l'origine du deuxième
-     * passage, celui-ci est omis plutôt que laissé ambigu.
+     * [short] réduit la ligne à l'essentiel : faute de place pour préciser l'origine ou le jour du
+     * deuxième passage, celui-ci est omis plutôt que laissé ambigu.
      */
     fun detail(row: SummaryRow, announceTheoretical: Boolean, short: Boolean = false): String = buildList {
         val firstIsLive = row.first.status == PassageStatus.REALTIME
@@ -37,13 +42,9 @@ class Wording(
         if (tomorrow) add(resources.getString(R.string.tomorrow))
         if (announced && !(short && tomorrow)) add(resources.getString(R.string.theoretical))
         row.second?.let { second ->
-            val secondIsLive = second.status == PassageStatus.REALTIME
-            if (short && (announced || firstIsLive != secondIsLive)) return@let
-            val template = when {
-                firstIsLive && !secondIsLive -> R.string.then_theoretical
-                !firstIsLive && secondIsLive -> R.string.then_realtime
-                else -> R.string.then
-            }
+            val onlySecondIsTheoretical = firstIsLive && second.status != PassageStatus.REALTIME
+            if (short && (tomorrow || announced || onlySecondIsTheoretical)) return@let
+            val template = if (onlySecondIsTheoretical) R.string.then_theoretical else R.string.then
             add(resources.getString(template, wait(second).toString()))
         }
     }.joinToString(" · ")
@@ -54,11 +55,29 @@ class Wording(
             val source = if (passage.status == PassageStatus.REALTIME) R.string.realtime else R.string.theoretical_long
             "${wait(passage)} (${resources.getString(source)})"
         }
-        return resources.getString(R.string.spoken_row, row.destination, passages)
+        return resources.getString(R.string.spoken_row, resources.spokenLine(row.direction.line), row.direction.destination, passages)
     }
 
     /** Vrai pour une heure de passage du lendemain, qui serait ambiguë sans précision. */
     fun isTomorrow(passage: Passage): Boolean =
         wait(passage).unit == null &&
             passage.expected.atZone(zone).toLocalDate() > now.atZone(zone).toLocalDate()
+}
+
+/** Explication à afficher lorsqu'il n'y a aucun passage à montrer ; null s'il y en a. */
+@StringRes
+fun TramState.emptyMessage(empty: Boolean): Int? = when {
+    !empty -> null
+    issue == Issue.NO_FAVORITE -> R.string.no_favorite
+    issue == Issue.NO_TIMETABLE && !refreshing && !updatingTimetable -> R.string.no_timetable
+    issue == Issue.STOP_REMOVED -> R.string.stop_removed
+    issue == Issue.TIMETABLE_EXPIRED -> R.string.timetable_expired
+    board == null -> R.string.loading
+    else -> R.string.no_departure
+}
+
+/** « Bus U5 », ou simplement « Tram » pour la ligne qui porte ce nom. */
+fun Resources.spokenLine(line: Line): String {
+    val mode = getString(if (line.mode == Mode.TRAM) R.string.tram else R.string.bus)
+    return if (line.name.equals(mode, ignoreCase = true)) mode else "$mode ${line.name}"
 }

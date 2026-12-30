@@ -2,100 +2,139 @@ package fr.tramreims
 
 import fr.tramreims.data.Issue
 import fr.tramreims.data.TramState
+import fr.tramreims.gtfs.LineColors
 import fr.tramreims.model.DepartureBoard
-import fr.tramreims.model.DestinationPassages
+import fr.tramreims.model.Direction
+import fr.tramreims.model.DirectionPassages
+import fr.tramreims.model.Favorite
+import fr.tramreims.model.Line
+import fr.tramreims.model.Mode
 import fr.tramreims.model.Passage
 import fr.tramreims.model.PassageStatus
 import fr.tramreims.model.PassageStatus.REALTIME
 import fr.tramreims.model.PassageStatus.SCHEDULED
-import fr.tramreims.model.TramStop
 import java.time.Instant
 
-/** États d'affichage types, communs aux tests du widget, de la notification et de l'écran. */
+/** États d'affichage types, communs aux tests du widget, de la notification et des écrans. */
 object Samples {
     val now: Instant = at(TUESDAY, "14:32:10")
 
+    /** Lignes réelles, avec leurs couleurs officielles. */
+    val tram = line("TRAM", Mode.TRAM, "E0001B")
+    val busC = line("C", Mode.BUS, "004077")
+    val busE2 = line("E2", Mode.BUS, "FFDD00")
+    val busU5 = line("U5", Mode.BUS, "8F4895")
+    val bus25 = line("25", Mode.BUS, "F9EC92")
+
+    private fun line(name: String, mode: Mode, hex: String): Line {
+        val color = LineColors.parse(hex)!!
+        return Line(name, name, mode, color, LineColors.readable(LineColors.parse("FFFFFF"), color))
+    }
+
+    val neufchatel = Direction(tram, "Neufchâtel")
+    val gareTgvDirection = Direction(tram, "Gare Champagne TGV")
+    val debre = Direction(tram, "Hôpital Debré")
+    val blum = Direction(tram, "Léon Blum")
+
     fun passage(
-        destination: String,
+        direction: Direction,
         minutes: Int,
         status: PassageStatus = REALTIME,
         delay: Int = 0,
     ): Passage {
         val expected = now.plusSeconds(minutes * 60L + 20)
-        return Passage("$destination-$minutes", destination, expected.minusSeconds(delay * 60L), expected, status)
+        return Passage(
+            "${direction.line.id}-${direction.destination}-$minutes",
+            direction,
+            expected.minusSeconds(delay * 60L),
+            expected,
+            status,
+        )
     }
 
-    private fun destination(name: String, vararg passages: Passage) = DestinationPassages(name, passages.toList())
+    fun passages(direction: Direction, vararg minutes: Int, status: PassageStatus = REALTIME) =
+        DirectionPassages(direction, minutes.map { passage(direction, it, status) })
 
     private fun state(
-        stop: TramStop,
-        vararg destinations: DestinationPassages,
+        favorite: Favorite,
+        vararg directions: DirectionPassages,
         realtime: Boolean = true,
         refreshing: Boolean = false,
         issue: Issue? = null,
     ) = TramState(
-        stop = stop,
-        automatic = true,
-        board = DepartureBoard(stop, now, destinations.toList(), realtime),
-        zone = PARIS,
-        realtimeAt = now.minusSeconds(12),
+        favorite = favorite,
+        board = DepartureBoard(now, directions.toList(), realtime),
+        refreshedAt = now.minusSeconds(12),
         refreshing = refreshing,
         issue = issue,
     )
 
+    private val dantonFavorite = Favorite.DEFAULTS[0]
+    private val gareFavorite = Favorite.DEFAULTS[1]
+
     /** Danton-Rauseo en pleine journée, deux destinations suivies en temps réel. */
     val danton = state(
-        TramStop.DANTON_RAUSEO,
-        destination("Neufchâtel", passage("Neufchâtel", 4), passage("Neufchâtel", 11)),
-        destination(
-            "Gare Champagne TGV",
-            passage("Gare Champagne TGV", 7, delay = 2),
-            passage("Gare Champagne TGV", 19, SCHEDULED),
+        dantonFavorite,
+        passages(neufchatel, 4, 11),
+        DirectionPassages(
+            gareTgvDirection,
+            listOf(passage(gareTgvDirection, 7, delay = 2), passage(gareTgvDirection, 19, SCHEDULED)),
         ),
     )
 
     /** Services partiels : quatre destinations, dont une théorique et une imminente. */
     val dantonPartialServices = state(
-        TramStop.DANTON_RAUSEO,
-        destination("Neufchâtel", passage("Neufchâtel", 0), passage("Neufchâtel", 9)),
-        destination("Gare Champagne TGV", passage("Gare Champagne TGV", 12), passage("Gare Champagne TGV", 27)),
-        destination("Hôpital Debré", passage("Hôpital Debré", 5, SCHEDULED), passage("Hôpital Debré", 20)),
-        destination("Léon Blum", passage("Léon Blum", 41, SCHEDULED)),
+        dantonFavorite,
+        passages(neufchatel, 0, 9),
+        DirectionPassages(debre, listOf(passage(debre, 5, SCHEDULED), passage(debre, 20))),
+        passages(gareTgvDirection, 12, 27),
+        passages(blum, 41, status = SCHEDULED),
         refreshing = true,
     )
 
     /** Premier passage non suivi alors que le temps réel fonctionne. */
     val dantonTheoreticalFirst = state(
-        TramStop.DANTON_RAUSEO,
-        destination("Neufchâtel", passage("Neufchâtel", 4, SCHEDULED), passage("Neufchâtel", 11)),
-        destination("Gare Champagne TGV", passage("Gare Champagne TGV", 7), passage("Gare Champagne TGV", 19)),
+        dantonFavorite,
+        DirectionPassages(neufchatel, listOf(passage(neufchatel, 4, SCHEDULED), passage(neufchatel, 11))),
+        passages(gareTgvDirection, 7, 19),
     )
 
-    val gareTgv = state(
-        TramStop.GARE_CHAMPAGNE_TGV,
-        destination("Neufchâtel", passage("Neufchâtel", 3), passage("Neufchâtel", 11), passage("Neufchâtel", 19)),
-    )
+    val gareTgv = state(gareFavorite, passages(neufchatel, 3, 11, 19)).copy(automatic = false)
 
     /** Temps réel interrompu : tout est théorique. */
     val theoretical = state(
-        TramStop.DANTON_RAUSEO,
-        destination("Neufchâtel", passage("Neufchâtel", 4, SCHEDULED), passage("Neufchâtel", 11, SCHEDULED)),
-        destination(
-            "Gare Champagne TGV",
-            passage("Gare Champagne TGV", 7, SCHEDULED),
-            passage("Gare Champagne TGV", 19, SCHEDULED),
-        ),
+        dantonFavorite,
+        passages(neufchatel, 4, 11, status = SCHEDULED),
+        passages(gareTgvDirection, 7, 19, status = SCHEDULED),
         realtime = false,
         issue = Issue.REALTIME_UNAVAILABLE,
     )
 
-    /** Fin de service : prochains trams le lendemain matin. */
+    /** Fin de service : prochains départs le lendemain matin. */
     val night = state(
-        TramStop.DANTON_RAUSEO,
-        destination("Neufchâtel", passage("Neufchâtel", 880, SCHEDULED), passage("Neufchâtel", 895, SCHEDULED)),
-        destination("Gare Champagne TGV", passage("Gare Champagne TGV", 884, SCHEDULED)),
+        dantonFavorite,
+        passages(neufchatel, 880, 895, status = SCHEDULED),
+        passages(gareTgvDirection, 884, status = SCHEDULED),
         realtime = false,
     )
 
-    val noTimetable = TramState(TramStop.DANTON_RAUSEO, automatic = true, zone = PARIS, issue = Issue.NO_TIMETABLE)
+    /** Fin de service : le flux temps réel est là, mais les prochains passages sont ceux du lendemain. */
+    val nightWithRealtime = night.copy(board = night.board!!.copy(realtimeAvailable = true))
+
+    /** Pôle d'échanges : tram et bus, avec des couleurs claires et foncées. */
+    val hub = state(
+        Favorite("1", "Opéra-Cathédrale", 49.2538, 4.0317, customName = "Opéra"),
+        passages(neufchatel, 2, 8),
+        passages(gareTgvDirection, 6, 21),
+        passages(Direction(busC, "Saint-Remi"), 1, 13),
+        passages(Direction(busE2, "Val de Murigny"), 9, 24),
+        DirectionPassages(
+            Direction(busU5, "Hôpital Robert Debré"),
+            listOf(passage(Direction(busU5, "Hôpital Robert Debré"), 15, SCHEDULED)),
+        ),
+        passages(Direction(bus25, "Z.I. Pompelle"), 28, 58, status = SCHEDULED),
+    )
+
+    val noTimetable = TramState(issue = Issue.NO_TIMETABLE)
+    val noFavorite = TramState(favorites = emptyList(), issue = Issue.NO_FAVORITE)
 }

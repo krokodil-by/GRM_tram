@@ -11,8 +11,11 @@ import android.graphics.drawable.Icon
 import fr.tramreims.R
 import fr.tramreims.data.TramState
 import fr.tramreims.engine.WaitTime
+import fr.tramreims.engine.emptyMessage
+import fr.tramreims.engine.soonest
 import fr.tramreims.engine.summary
-import fr.tramreims.gtfs.Destinations
+import fr.tramreims.gtfs.Names
+import fr.tramreims.model.Direction
 import fr.tramreims.model.Passage
 import fr.tramreims.model.PassageStatus
 import fr.tramreims.ui.MainActivity
@@ -58,31 +61,30 @@ class LiveNotification(private val context: Context) {
             fun of(context: Context, state: TramState, now: Instant, screenOn: Boolean, locked: Boolean): Content {
                 val board = state.board
                 val rows = board?.summary().orEmpty()
+                val severalLines = rows.distinctBy { it.direction.line }.size > 1
+                fun label(direction: Direction): String {
+                    val destination = Names.shorten(direction.destination)
+                    return if (severalLines) "${direction.line.name} $destination" else destination
+                }
                 val passages: List<Pair<String, Passage>> = if (rows.size == 1) {
                     // Une seule destination : la place libre sert aux passages suivants.
-                    val upcoming = board!!.destinations.first { it.destination == rows[0].destination }.upcoming
+                    val upcoming = board!!.directions.first { it.direction == rows[0].direction }.upcoming
                     upcoming.take(MAX_METRICS).mapIndexed { index, passage ->
-                        val label = if (index == 0) Destinations.shorten(passage.destination) else context.getString(R.string.next)
-                        label to passage
+                        (if (index == 0) label(passage.direction) else context.getString(R.string.next)) to passage
                     }
                 } else {
-                    rows.take(MAX_METRICS).map { Destinations.shorten(it.destination) to it.first }
+                    rows.soonest(MAX_METRICS).map { label(it.direction) to it.first }
                 }
                 return Content(
-                    title = state.stop.displayName,
+                    title = state.favorite?.name ?: context.getString(R.string.app_name),
                     source = when {
                         board == null -> null
-                        board.realtimeAvailable -> state.realtimeAt?.let {
+                        board.realtimeAvailable -> state.refreshedAt?.let {
                             context.getString(R.string.realtime_header, WaitTime.clockTime(it, state.zone))
                         }
                         else -> context.getString(R.string.theoretical_header)
                     },
-                    message = when {
-                        board == null && state.refreshing -> context.getString(R.string.loading)
-                        board == null -> context.getString(R.string.no_timetable)
-                        passages.isEmpty() -> context.getString(R.string.no_departure)
-                        else -> null
-                    },
+                    message = state.emptyMessage(passages.isEmpty())?.let(context::getString),
                     metrics = passages.map { (label, passage) -> metric(label, passage, state, now, screenOn) },
                     promoted = screenOn && locked,
                 )
@@ -112,7 +114,7 @@ class LiveNotification(private val context: Context) {
     fun build(content: Content): Notification {
         shown = content
         val builder = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_tram)
+            .setSmallIcon(R.drawable.ic_bus)
             .setContentTitle(content.title)
             .setContentText(content.message)
             .setSubText(content.source)

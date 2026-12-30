@@ -1,16 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Une destination. Les tailles de texte sont ajustées par WidgetRenderer selon la place. -->
+<!-- Une destination. Un texte trop long se réduit de lui-même ; l'attente est ajustée par
+     WidgetRenderer selon la place. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/row"
     android:layout_width="match_parent"
     android:layout_height="0dp"
     android:layout_weight="1"
+    android:baselineAligned="false"
     android:gravity="center_vertical"
     android:orientation="horizontal">
+
+    <include layout="@layout/widget_line" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
         android:layout_marginEnd="8dp"
         android:layout_weight="1"
         android:orientation="vertical">
@@ -18,23 +23,30 @@
         <TextView
             android:id="@+id/destination"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="21sp"
+            android:autoSizeMaxTextSize="16sp"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:autoSizeTextType="uniform"
             android:ellipsize="end"
+            android:gravity="bottom"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:textAppearance="@style/Widget.Tram.Body"
-            android:textSize="15sp" />
+            android:textAppearance="@style/Widget.Tram.Body" />
 
         <TextView
             android:id="@+id/detail"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="16sp"
             android:layout_marginTop="1dp"
+            android:autoSizeMaxTextSize="13sp"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:autoSizeTextType="uniform"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:textAppearance="@style/Widget.Tram.Detail"
-            android:textSize="12sp" />
+            android:textAppearance="@style/Widget.Tram.Detail" />
     </LinearLayout>
 
     <ImageView

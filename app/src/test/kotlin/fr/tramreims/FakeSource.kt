@@ -1,5 +1,6 @@
 package fr.tramreims
 
+import fr.tramreims.data.Download
 import fr.tramreims.data.TransitSource
 import fr.tramreims.data.Validators
 import java.io.File
@@ -18,12 +19,15 @@ class FakeSource(@Volatile var archive: File?) : TransitSource {
     private val timetableCount = AtomicInteger()
     private val realtimeCount = AtomicInteger()
     val timetableDownloads get() = timetableCount.get()
-    val realtimeDownloads get() = realtimeCount.get()
+    val realtimeRequests get() = realtimeCount.get()
 
-    override fun fetchRealtime(): ByteArray {
+    /** Demandes faites au serveur du temps réel, y compris lorsqu'il répond que rien n'a changé. */
+    override fun fetchRealtime(known: Validators?): Download? {
         if (!online) throw IOException("hors connexion")
         realtimeCount.incrementAndGet()
-        return realtime()
+        val bytes = realtime()
+        val validators = Validators("\"${bytes.contentHashCode()}\"", null)
+        return if (validators == known) null else Download(bytes, validators)
     }
 
     override fun downloadTimetable(target: File, known: Validators?): Validators? {

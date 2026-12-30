@@ -4,11 +4,14 @@ import android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.POST_NOTIFICATIONS
+import android.app.UiModeManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
+import android.provider.Settings.ACTION_SETTINGS
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -21,15 +24,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import fr.tramreims.live.LiveService
-import fr.tramreims.model.TramStop
+import fr.tramreims.model.Display
+import fr.tramreims.model.Favorite
+import fr.tramreims.model.Theme
 import fr.tramreims.refresh.TimetableJob
 import fr.tramreims.tramApp
 import fr.tramreims.widget.TramWidget
 import java.time.Duration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Écran unique de l'application : passages détaillés, choix de l'arrêt et réglages. */
+/** Activité unique de l'application ; [MainScreen] enchaîne ses écrans. */
 class MainActivity : ComponentActivity(), MainActions {
     private val app by lazy { tramApp }
 
@@ -58,7 +65,7 @@ class MainActivity : ComponentActivity(), MainActions {
             val state by app.repository.state.collectAsStateWithLifecycle()
             TramTheme { MainScreen(state, access, liveEnabled, actions = this) }
         }
-        lifecycleScope.launch {
+        lifecycleScope.launch(Dispatchers.Default) {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 app.repository.refresh(MAX_AGE)
                 TramWidget.publishPreview(this@MainActivity, app.repository.state.value)
@@ -79,12 +86,31 @@ class MainActivity : ComponentActivity(), MainActions {
         if (liveEnabled) LiveService.start(this)
     }
 
-    override fun refresh() {
-        lifecycleScope.launch { app.repository.refresh() }
+    override fun refresh() = run { app.repository.refresh() }
+
+    override fun choose(favorite: Favorite?) = run { app.repository.choose(favorite) }
+
+    override fun save(favorite: Favorite) = run { app.repository.save(favorite) }
+
+    override fun delete(favorite: Favorite) = run { app.repository.delete(favorite) }
+
+    override fun updateTimetable() = run { app.repository.updateTimetable() }
+
+    override fun setDisplay(display: Display) {
+        // Android retient ce choix et l'applique à toute l'application.
+        getSystemService(UiModeManager::class.java).setApplicationNightMode(
+            when (display.theme) {
+                Theme.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+                Theme.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                Theme.DARK -> UiModeManager.MODE_NIGHT_YES
+            },
+        )
+        run { app.repository.setDisplay(display) }
     }
 
-    override fun chooseStop(stop: TramStop?) {
-        lifecycleScope.launch { app.repository.chooseStop(stop) }
+    /** Un geste va à son terme même si l'écran est quitté aussitôt. */
+    private fun run(action: suspend CoroutineScope.() -> Unit) {
+        app.scope.launch(block = action)
     }
 
     override fun setLive(enabled: Boolean) {
@@ -111,10 +137,19 @@ class MainActivity : ComponentActivity(), MainActions {
 
     override fun openLocationSettings() = startActivity(Intent(ACTION_LOCATION_SOURCE_SETTINGS))
 
+    override fun openLockScreenSettings() = try {
+        startActivity(Intent(ACTION_LOCK_SCREEN_SETTINGS))
+    } catch (_: ActivityNotFoundException) {
+        startActivity(Intent(ACTION_SETTINGS))
+    }
+
     private fun openAppSettings() =
         startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
 
     private companion object {
+        /** Page « Écran de verrouillage » des Paramètres. Android la propose sans la documenter. */
+        const val ACTION_LOCK_SCREEN_SETTINGS = "android.settings.LOCK_SCREEN_SETTINGS"
+
         val MAX_AGE: Duration = Duration.ofSeconds(30)
         val RENDER_PERIOD: Duration = Duration.ofSeconds(5)
     }

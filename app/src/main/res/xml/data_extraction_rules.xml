@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Rien n'est sauvegardé ni transféré : tout se retélécharge. -->
+<!-- Rien ne quitte le téléphone, pas même les favoris. Les horaires se retéléchargent. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />

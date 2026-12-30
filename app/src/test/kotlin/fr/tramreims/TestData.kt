@@ -24,27 +24,40 @@ val TUESDAY: LocalDate = LocalDate.of(2027, 1, 12)
 fun at(date: LocalDate, time: String): Instant =
     LocalDateTime.parse("${date}T$time").atZone(PARIS).toInstant()
 
-/** Petit réseau fictif reprenant la structure et les identifiants des données officielles. */
+/**
+ * Petit réseau fictif reprenant la structure et les identifiants des données officielles : quais
+ * regroupés par arrêt, noms en capitales, ligne de tram et lignes de bus avec leurs couleurs.
+ */
 object FakeGtfs {
-    /** Ordre de desserte vers le sud ; 286 et 287 encadrent Danton-Rauseo, 776 la gare TGV. */
-    private val southbound = listOf("100", "287", "300", "776")
-    private val northbound = listOf("776", "301", "286", "101")
+    const val DANTON = "208401"
+    const val GARE_TGV = "151784"
+
+    /** Ordre de desserte du tram ; 286 et 287 sont les quais de Danton-Rauseo. */
+    private val southbound = listOf("580", "286", "409", "775")
+    private val northbound = listOf("776", "410", "287", "581")
 
     private val stops = """
-        stop_id,stop_name,stop_lat,stop_lon
-        100,NEUFCHATEL,49.2800000,4.0300000
-        101,NEUFCHATEL,49.2800100,4.0300100
-        286,DANTON-RAUSEO,49.2709263,4.0214951
-        287,DANTON-RAUSEO,49.2709500,4.0215200
-        300,HOPITAL DEBRE,49.2300000,4.0100000
-        301,HOPITAL DEBRE,49.2300100,4.0100100
-        776,GARE CHAMPAGNE TGV,49.2163152,3.9963321
-        900,"Danton, arrêt de bus",49.2709300,4.0214900
+        stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station
+        103228,NEUFCHATEL,49.2850065,4.0278349,1,
+        580,NEUFCHATEL,49.2847163,4.0275101,0,103228
+        581,NEUFCHATEL,49.2849843,4.0276561,0,103228
+        208401,DANTON-RAUSEO,49.2709263,4.0214951,1,
+        286,DANTON-RAUSEO,49.2708993,4.0214941,0,208401
+        287,DANTON-RAUSEO,49.2709533,4.0214961,0,208401
+        103187,HOPITAL DEBRE,49.2256350,4.0179963,1,
+        409,HOPITAL DEBRE,49.2250662,4.0184581,0,103187
+        410,HOPITAL DEBRE,49.2256572,4.0172831,0,103187
+        151784,Gare de Champagne-Ardenne TGV,49.2150836,3.9950531,1,
+        775,GARE CHAMP. TGV,49.2148012,3.9953641,0,151784
+        776,GARE CHAMP. TGV,49.2163152,3.9963321,0,151784
+        900,"C.C. CORMONTREUIL, NORD",49.2200000,4.0500000,0,
     """.trimIndent()
 
     val base: Map<String, String> = mapOf(
-        "agency.txt" to "agency_id,agency_name,agency_url,agency_timezone\n1,Test,https://example.org,Europe/Paris\n",
-        "routes.txt" to "route_id,route_short_name,route_long_name,route_type\nTRAM,TRAM,Tramway,0\n7,7,\"Bus, ligne 7\",3\n",
+        "agency.txt" to "agency_id,agency_name,agency_url,agency_timezone\n84,Test,https://example.org,Europe/Paris\n",
+        "routes.txt" to "route_id,route_short_name,route_long_name,route_type,route_color,route_text_color\n" +
+            "TRAM,TRAM,\"TRAM-NORD<>SUD\",0,E0001B,FFFFFF\nU21,21,\"Bus, ligne 21\",3,EA5168,FFFFFF\n" +
+            "U2,U2,Bus,3,FFED00,FFFFFF\n",
         "stops.txt" to stops,
         "calendar.txt" to "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n" +
             "WEEK,1,1,1,1,1,0,0,20270101,20270331\nSUNDAY,0,0,0,0,0,0,1,20270101,20270331\n",
@@ -61,14 +74,17 @@ object FakeGtfs {
         val route: String = "TRAM",
     )
 
-    fun south(id: String, start: String, headsign: String = "GARE CHAMPAGNE TGV", service: String = "WEEK") =
+    fun south(id: String, start: String, headsign: String = "GARE CHAMP. TGV", service: String = "WEEK") =
         Trip(id, headsign, start, southbound, service)
 
     fun north(id: String, start: String, headsign: String = "NEUFCHATEL", service: String = "WEEK") =
         Trip(id, headsign, start, northbound, service)
 
     /** Service partiel limité à l'hôpital Debré. */
-    fun debre(id: String, start: String) = Trip(id, "HOPITAL DEBRE", start, listOf("100", "287", "300"))
+    fun debre(id: String, start: String) = Trip(id, "HOPITAL DEBRE", start, listOf("580", "286", "409"))
+
+    /** Bus 21, au départ de la gare TGV. */
+    fun bus(id: String, start: String) = Trip(id, "C.C. CORMONTREUIL", start, listOf("776", "410", "900"), route = "U21")
 
     fun timetable(vararg trips: Trip, overrides: Map<String, String> = emptyMap()): Timetable {
         val archive = archive(*trips, overrides = overrides)
@@ -123,7 +139,7 @@ object FakeFeed {
             .toByteArray()
 
     fun feed(timestamp: Instant, vararg updates: GtfsRealtime.TripUpdate): RealtimeFeed =
-        RealtimeFeedReader { _, _ -> true }.read(bytes(timestamp, *updates))
+        RealtimeFeedReader.read(bytes(timestamp, *updates))
 
     fun trip(
         id: String,
@@ -131,9 +147,10 @@ object FakeFeed {
         date: LocalDate? = TUESDAY,
         relationship: ScheduleRelationship = ScheduleRelationship.SCHEDULED,
         delay: Int? = null,
+        route: String = "TRAM",
     ): GtfsRealtime.TripUpdate {
         val descriptor = GtfsRealtime.TripDescriptor.newBuilder()
-            .setTripId(id).setRouteId("TRAM").setScheduleRelationship(relationship)
+            .setTripId(id).setRouteId(route).setScheduleRelationship(relationship)
         if (date != null) descriptor.startDate = date.format(DateTimeFormatter.BASIC_ISO_DATE)
         val update = GtfsRealtime.TripUpdate.newBuilder().setTrip(descriptor).addAllStopTimeUpdate(stops.toList())
         if (delay != null) update.delay = delay

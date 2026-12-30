@@ -77,7 +77,7 @@
             android:foregroundServiceType="location|specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Affichage continu des prochains trams sur l'écran de verrouillage, activé par l'utilisateur, et actualisation ponctuelle demandée depuis le widget" />
+                android:value="Affichage continu des prochains passages sur l'écran de verrouillage, activé par l'utilisateur, et actualisation ponctuelle demandée depuis le widget" />
         </service>
     </application>
 </manifest>

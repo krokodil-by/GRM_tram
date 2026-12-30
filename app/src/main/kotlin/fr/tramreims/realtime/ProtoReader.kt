@@ -3,17 +3,13 @@ package fr.tramreims.realtime
 /**
  * Lecteur Protocol Buffers minimal (lecture seule, sans dépendance ni génération de code).
  *
- * Le flux couvre tout le réseau, bus compris : ce lecteur saute les messages inutiles sans les
- * décoder. Son exactitude est vérifiée dans les tests face à la bibliothèque officielle GTFS-RT.
+ * Son exactitude est vérifiée dans les tests face à la bibliothèque officielle GTFS-RT.
  */
 internal class ProtoReader(
     private val data: ByteArray,
-    position: Int = 0,
+    private var position: Int = 0,
     private val end: Int = data.size,
 ) {
-    var position = position
-        private set
-
     private var wireType = 0
 
     /** Passe au champ suivant ; renvoie son numéro, ou 0 à la fin du message. */

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Une destination, quand la largeur manque : l'attente passe sous la destination. Les cellules se
+     partagent la hauteur ou la largeur, selon qu'elles sont empilées ou placées côte à côte. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/row"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layout_marginEnd="8dp"
+    android:layout_weight="1"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <include layout="@layout/widget_line" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/destination"
+            android:layout_width="match_parent"
+            android:layout_height="17sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:autoSizeTextType="uniform"
+            android:ellipsize="end"
+            android:gravity="bottom"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textAppearance="@style/Widget.Tram.Body" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/wait"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textAppearance="@style/Widget.Tram.Wait"
+                android:textSize="26sp" />
+
+            <TextView
+                android:id="@+id/unit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="3dp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textAppearance="@style/Widget.Tram.Unit"
+                android:textSize="13sp" />
+
+            <ImageView
+                android:id="@+id/realtime"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:layout_gravity="top"
+                android:layout_marginStart="5dp"
+                android:layout_marginTop="5dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_realtime"
+                android:tint="@color/widget_realtime" />
+
+            <TextView
+                android:id="@+id/theoretical"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/theoretical_abbreviated"
+                android:textAppearance="@style/Widget.Tram.Detail"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/detail"
+            android:layout_width="match_parent"
+            android:layout_height="15sp"
+            android:layout_marginTop="1dp"
+            android:autoSizeMaxTextSize="12sp"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:autoSizeTextType="uniform"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textAppearance="@style/Widget.Tram.Detail" />
+    </LinearLayout>
+</LinearLayout>

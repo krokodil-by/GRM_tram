@@ -32,7 +32,7 @@ class LiveNotificationTest {
         val content = content(Samples.danton)
         assertEquals("Danton-Rauseo", content.title)
         assertEquals("Temps réel · 14:31", content.source)
-        assertEquals(listOf("Neufchâtel", "Gare TGV"), content.metrics.map { it.label })
+        assertEquals(listOf("Neufchâtel", "Gare Champ. TGV"), content.metrics.map { it.label })
         val value = content.metrics[0].value as Metric.TimeDifference
         assertEquals(Samples.now + Duration.ofSeconds(4 * 60 + 20), value.zeroTime)
         assertTrue(value.isTimer)
@@ -52,6 +52,14 @@ class LiveNotificationTest {
     }
 
     @Test
+    fun `plusieurs lignes - nomme chacune, et garde les trois départs les plus proches`() {
+        assertEquals(
+            listOf("TRAM Neufchâtel", "TRAM Gare Champ. TGV", "C St-Remi"),
+            content(Samples.hub).metrics.map { it.label },
+        )
+    }
+
+    @Test
     fun `écran éteint - des heures, et plus de mise en avant`() {
         val content = content(Samples.danton, screenOn = false)
         assertTrue(content.metrics.all { it.value is Metric.FixedTime })
@@ -67,6 +75,7 @@ class LiveNotificationTest {
         assertTrue(content.message!!.startsWith("Horaires indisponibles"))
         assertNull(content.source)
         assertNull(LiveNotification(context).build(content).extras.getString(Notification.EXTRA_TEMPLATE))
+        assertTrue(content(Samples.noFavorite).message!!.startsWith("Aucun arrêt favori"))
     }
 
     @Test

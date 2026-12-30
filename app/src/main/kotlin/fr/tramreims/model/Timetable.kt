@@ -1,5 +1,6 @@
 package fr.tramreims.model
 
+import java.nio.ByteBuffer
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -7,26 +8,30 @@ import java.time.ZoneId
 import java.util.BitSet
 
 /**
- * Horaires théoriques du tram, réduits aux seuls arrêts suivis.
+ * Horaires théoriques de tout le réseau, condensés à partir de l'archive GTFS.
  *
- * L'archive GTFS complète (tout le réseau, bus compris) pèse plusieurs mégaoctets ; seule cette
- * version condensée est conservée sur le téléphone.
+ * Seuls les départs de l'arrêt affiché sont décodés : les quelque 500 000 autres restent sur le
+ * stockage du téléphone, sans occuper de mémoire.
  */
 class Timetable(
     val zone: ZoneId,
-    val trips: List<TimetableTrip>,
     val services: List<ServiceDays>,
-    /** Identifiants GTFS des lignes de tram, pour filtrer le flux temps réel. */
-    val routeIds: Set<String>,
-    /** Quais réellement retenus pour chaque arrêt suivi. */
-    val quays: Map<TramStop, Set<String>>,
-    /** Nom des stations de tram par quai, pour nommer la destination des courses ajoutées. */
-    val stationNames: Map<String, String>,
+    val directions: List<Direction>,
+    /** Triés par nom. */
+    val stations: List<Station>,
+    /** Triées par identifiant. */
+    val trips: List<TimetableTrip>,
+    val departures: DepartureTable,
 ) {
-    val tripIds: Set<String> by lazy { trips.mapTo(HashSet(trips.size * 2)) { it.tripId } }
+    private val stationsById = stations.associateBy { it.id }
+    private val stationsByQuay by lazy { stations.flatMap { station -> station.quayIds.map { it to station } }.toMap() }
 
-    val firstDay: LocalDate? by lazy { services.mapNotNull { it.firstDay }.minOrNull() }
-    val lastDay: LocalDate? by lazy { services.mapNotNull { it.lastDay }.maxOrNull() }
+    val lines: List<Line> = directions.map { it.line }.distinct()
+
+    @Volatile private var lastCalls: Pair<Station, List<TimetableCall>>? = null
+
+    val firstDay: LocalDate? = services.mapNotNull { it.firstDay }.minOrNull()
+    val lastDay: LocalDate? = services.mapNotNull { it.lastDay }.maxOrNull()
 
     fun covers(date: LocalDate): Boolean {
         val first = firstDay ?: return false
@@ -40,25 +45,74 @@ class Timetable(
      */
     fun serviceDayStart(date: LocalDate): Instant =
         date.atTime(LocalTime.NOON).atZone(zone).toInstant().minusSeconds(12 * 3600L)
+
+    fun station(id: String): Station? = stationsById[id]
+
+    fun stationOfQuay(quayId: String): Station? = stationsByQuay[quayId]
+
+    fun line(id: String): Line? = lines.find { it.id == id }
+
+    fun hasTrip(id: String): Boolean = trips.binarySearchBy(id) { it.id } >= 0
+
+    /** Tous les départs théoriques d'un arrêt, quel que soit le jour. */
+    fun callsAt(station: Station): List<TimetableCall> {
+        lastCalls?.let { (known, calls) -> if (known === station) return calls }
+        val calls = departures.read(stations.indexOf(station)) { trip, quay, sequence, seconds ->
+            TimetableCall(trips[trip], station.quayIds[quay], sequence, seconds)
+        }
+        lastCalls = station to calls
+        return calls
+    }
 }
 
-/** Une course de tram et ses passages aux arrêts suivis. */
 class TimetableTrip(
-    val tripId: String,
+    val id: String,
     /** Position du calendrier de circulation dans [Timetable.services]. */
     val service: Int,
-    val destination: String,
-    val calls: List<TimetableCall>,
+    val direction: Direction,
 )
 
-/** Passage théorique d'une course à un arrêt suivi. */
+/** Départ théorique d'une course à un quai. */
 class TimetableCall(
-    val stop: TramStop,
+    val trip: TimetableTrip,
     val quayId: String,
     val sequence: Int,
     /** Secondes depuis le début de la journée d'exploitation ; dépasse 86 400 après minuit. */
     val departureSeconds: Int,
 )
+
+/**
+ * Départs rangés par arrêt, en enregistrements de taille fixe : ceux de l'arrêt numéro `n` occupent
+ * les positions [offsets]`[n]` à [offsets]`[n + 1]`.
+ */
+class DepartureTable(val offsets: IntArray, val records: ByteBuffer) {
+    init {
+        require(records.capacity() == offsets.last() * RECORD_BYTES) { "Table des départs incomplète" }
+    }
+
+    fun <T> read(station: Int, build: (trip: Int, quay: Int, sequence: Int, seconds: Int) -> T): List<T> =
+        List(offsets[station + 1] - offsets[station]) { index ->
+            val at = (offsets[station] + index) * RECORD_BYTES
+            build(
+                records.getInt(at),
+                records.getShort(at + 8).toInt(),
+                records.getShort(at + 10).toInt(),
+                records.getInt(at + 4),
+            )
+        }
+
+    companion object {
+        const val RECORD_BYTES = 12
+
+        fun put(records: ByteBuffer, position: Int, trip: Int, quay: Int, sequence: Int, seconds: Int) {
+            val at = position * RECORD_BYTES
+            records.putInt(at, trip)
+            records.putInt(at + 4, seconds)
+            records.putShort(at + 8, quay.toShort())
+            records.putShort(at + 10, sequence.toShort())
+        }
+    }
+}
 
 /** Jours de circulation d'un service GTFS. */
 class ServiceDays(private val origin: LocalDate, private val days: BitSet) {

@@ -6,24 +6,30 @@ import java.time.Instant
 /**
  * Âge au-delà duquel le temps réel est redemandé.
  *
- * Rapide lorsque l'écran de verrouillage est sous les yeux, plus lent une fois le téléphone
- * déverrouillé (le widget est alors rarement visible), et presque nul en dehors du service.
+ * Rapide sur l'écran de verrouillage, plus économe une fois le téléphone déverrouillé sur le réseau
+ * mobile, et presque nul en dehors du service. Chaque version du flux pèse environ 170 Ko.
  */
 object RefreshPolicy {
-    fun maxAge(locked: Boolean, live: Boolean, nextPassage: Instant?, now: Instant): Duration = when {
+    /**
+     * @param live vrai pour le suivi en direct, faux pour l'alarme ordinaire du widget.
+     * @param metered vrai si la connexion est facturée au volume (réseau mobile).
+     */
+    fun maxAge(locked: Boolean, live: Boolean, metered: Boolean, nextPassage: Instant?, now: Instant): Duration = when {
         nextPassage != null && nextPassage > now + QUIET_HORIZON -> QUIET
-        live -> if (locked) LIVE_LOCKED else LIVE_UNLOCKED
-        else -> if (locked) WIDGET_LOCKED else WIDGET_UNLOCKED
+        locked && live -> LIVE
+        !locked && metered -> SPARING
+        else -> ROUTINE
     }
 
     /** Service interrompu (nuit) : inutile d'interroger le réseau à chaque minute. */
     private val QUIET_HORIZON: Duration = Duration.ofMinutes(45)
     private val QUIET: Duration = Duration.ofMinutes(10)
 
-    private val LIVE_LOCKED: Duration = Duration.ofSeconds(30)
-    private val LIVE_UNLOCKED: Duration = Duration.ofSeconds(60)
+    /** Juste assez court pour que le temps réel ne se périme pas entre deux demandes. */
+    private val SPARING: Duration = Duration.ofMinutes(4)
+
+    private val LIVE: Duration = Duration.ofSeconds(30)
 
     /** Légèrement sous la minute : l'alarme du widget est remise à chaque minute, à peu près. */
-    private val WIDGET_LOCKED: Duration = Duration.ofSeconds(50)
-    private val WIDGET_UNLOCKED: Duration = Duration.ofSeconds(110)
+    private val ROUTINE: Duration = Duration.ofSeconds(50)
 }

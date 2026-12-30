@@ -12,6 +12,7 @@ import android.content.pm.ServiceInfo
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import androidx.core.os.bundleOf
 import androidx.test.core.app.ApplicationProvider
 import fr.tramreims.live.LiveService
 import fr.tramreims.model.PassageStatus
@@ -51,6 +52,13 @@ class BackgroundTest {
     }
 
     private fun screen(on: Boolean) = shadowOf(app.getSystemService(PowerManager::class.java)).turnScreenOn(on)
+
+    /** Emplacement du widget, tel que l'annonce l'application qui l'héberge. */
+    private fun placeWidget(category: Int) = widgets.updateAppWidgetOptions(
+        WIDGET_ID, bundleOf(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY to category),
+    )
+
+    private fun unlock() = shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
 
     private fun installWidget() {
         shadowOf(widgets).addInstalledProvider(AppWidgetProviderInfo().also { it.provider = provider })
@@ -92,15 +100,37 @@ class BackgroundTest {
         screen(on = false)
         send(Intent(app, WidgetAlarm::class.java))
         waitFor("fin de l'affichage") { app.repository.state.value.issue != null }
-        assertEquals(0, app.source.realtimeDownloads)
+        assertEquals(0, app.source.realtimeRequests)
         assertNotNull("la chaîne continue", alarms.peekNextScheduledAlarm())
+    }
+
+    @Test
+    fun `téléphone déverrouillé, un widget d'écran de verrouillage n'utilise pas le réseau`() {
+        installWidget()
+        placeWidget(AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD)
+        unlock()
+        assertFalse(TramWidget.mayBeVisible(app))
+        send(Intent(app, WidgetAlarm::class.java))
+        waitFor("fin de l'affichage") { app.repository.state.value.issue != null }
+        assertEquals(0, app.source.realtimeRequests)
+        assertNotNull("la chaîne continue", alarms.peekNextScheduledAlarm())
+    }
+
+    @Test
+    fun `téléphone déverrouillé, un widget d'écran d'accueil reste à jour`() {
+        installWidget()
+        placeWidget(AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
+        unlock()
+        send(Intent(app, WidgetAlarm::class.java))
+        waitFor("temps réel") { board?.realtimeAvailable == true }
+        assertEquals(1, app.source.realtimeRequests)
     }
 
     @Test
     fun `sans widget, rien n'est programmé`() {
         send(Intent(app, WidgetAlarm::class.java))
         assertNull(alarms.peekNextScheduledAlarm())
-        assertEquals(0, app.source.realtimeDownloads)
+        assertEquals(0, app.source.realtimeRequests)
     }
 
     @Test
@@ -118,7 +148,7 @@ class BackgroundTest {
         val shadow = shadowOf(service.get())
         assertNotNull("premier plan obligatoire", shadow.lastForegroundNotification)
         waitFor("arrêt du service") { shadow.isStoppedBySelf }
-        assertEquals(1, app.source.realtimeDownloads)
+        assertEquals(1, app.source.realtimeRequests)
         assertEquals(PassageStatus.REALTIME, board!!.nextPassage!!.status)
         assertFalse(LiveService.isTracking)
         service.destroy()
