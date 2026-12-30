@@ -26,7 +26,8 @@ même service.
    l'application. Recompiler ensuite.
 3. **Page de confidentialité.** Google exige une
    [adresse web publique](https://support.google.com/googleplay/android-developer/answer/10144311?hl=fr).
-   Une fois ce dépôt fusionné dans sa branche principale, celle de `docs/confidentialite.md` convient.
+   Celle-ci est déjà en ligne et suit la branche par défaut du dépôt :
+   `https://github.com/krokodil-by/GRM_tram/blob/HEAD/docs/confidentialite.md`
 
 ## 2. Créer la fiche
 
