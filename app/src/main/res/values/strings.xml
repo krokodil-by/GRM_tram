@@ -91,8 +91,8 @@
     <string name="widget_lock_title">Sur l\'écran de verrouillage</string>
     <string name="widget_lock_step_1">1. Dans les réglages de l\'écran de verrouillage, activer « Widgets sur l\'écran de verrouillage ».</string>
     <string name="widget_lock_settings">Ouvrir ces réglages</string>
-    <string name="widget_lock_step_2">2. Verrouiller le téléphone et balayer l\'écran vers la gauche. Appuyer longuement, puis choisir « Personnaliser les widgets ».</string>
-    <string name="widget_lock_step_3">3. Ajouter un widget, choisir Passages Reims, puis valider.</string>
+    <string name="widget_lock_step_2">2. Verrouiller le téléphone et balayer l\'écran vers la gauche. Toucher « Ajouter des widgets » ou, si la page en contient déjà, appuyer longuement et choisir « Personnaliser les widgets », puis « Ajouter un widget ».</string>
+    <string name="widget_lock_step_3">3. Choisir Passages Reims dans la liste, puis valider.</string>
 
     <!-- Suivi en direct -->
     <string name="live">Suivi en direct</string>

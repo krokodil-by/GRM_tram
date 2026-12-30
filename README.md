@@ -42,8 +42,8 @@ Sur Pixel, les widgets de l'écran de verrouillage sont désactivés par défaut
    activer **Widgets sur l'écran de verrouillage**. Le chemin complet : Paramètres → Écran et
    tactile → Écran de verrouillage.
 2. Verrouiller le téléphone et balayer l'écran de verrouillage **vers la gauche**.
-3. Appuyer longuement, choisir **Personnaliser les widgets**, puis **Ajouter un widget** et
-   **Passages Reims**.
+3. Toucher **Ajouter des widgets** ou, si la page en contient déjà, appuyer longuement et choisir
+   **Personnaliser les widgets**, puis **Ajouter un widget**. Choisir **Passages Reims**.
 4. Redimensionner le widget en hauteur si besoin, puis valider.
 
 Android ne permet pas de poser un widget sur la page principale de l'écran de verrouillage, à côté
@@ -155,6 +155,8 @@ accessible. Le suivi en direct y a accès aussi, sauf juste après un redémarra
 - L'application ne contacte que deux adresses, celles des horaires, sans identifiant ni cookie. Elle
   télécharge toujours le réseau entier : rien n'indique quels arrêts sont suivis.
 - Les favoris restent sur le téléphone, hors de la sauvegarde Google.
+- Sur l'écran de verrouillage, le widget est lisible par toute personne qui tient le téléphone, nom
+  du favori compris.
 - Aucun outil de mesure d'audience ni bibliothèque publicitaire.
 
 ## Données
@@ -242,6 +244,10 @@ widget et des écrans sont enregistrés dans `app/build/apercus/`.
   des cas. Pour un tram qui n'a pas quitté son terminus, elle reprend l'heure prévue.
 - **Déviations et arrêts non desservis** : l'application ne les affiche que si l'exploitant les
   indique dans ses données, ce qu'il ne semble pas faire systématiquement.
+- **Application jamais touchée** : au bout de plusieurs mois sans la moindre interaction, Android met
+  une application en sommeil et lui retire ses autorisations. Un appui sur le widget suffit à
+  l'éviter. L'option **Gérer l'appli si inutilisée**, dans les infos de l'application, désactive ce
+  comportement.
 - **Vérification des développeurs** : Google prévoit d'exiger à partir de 2027 que les applications
   installées hors Play Store proviennent d'un développeur vérifié. Une procédure est prévue pour
   s'en passer sur son propre téléphone ; ses modalités peuvent encore changer.
