@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Couleurs dynamiques Material You : elles suivent le fond d'écran et le thème du système. -->
+<resources>
+    <color name="widget_background">@android:color/system_surface_container_dark</color>
+    <color name="widget_text">@android:color/system_on_surface_dark</color>
+    <color name="widget_text_secondary">@android:color/system_on_surface_variant_dark</color>
+    <color name="widget_realtime">@android:color/system_primary_dark</color>
+    <color name="widget_ripple">@android:color/system_outline_variant_dark</color>
+</resources>

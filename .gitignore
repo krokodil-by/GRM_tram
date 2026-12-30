@@ -1,0 +1,16 @@
+# Gradle / build
+.gradle/
+.kotlin/
+build/
+!dist/**
+
+# Android Studio
+.idea/
+*.iml
+local.properties
+captures/
+
+# Signature : la clé et ses mots de passe ne doivent jamais être versionnés
+*.jks
+*.keystore
+keystore.properties

@@ -1,0 +1,4 @@
+<!-- Tram centré dans la zone sûre d'une icône adaptative (108 dp, cercle utile de 66 dp). -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_tram"
+    android:inset="28%" />

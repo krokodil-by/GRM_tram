@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tram Reims</string>
+    <string name="widget_description">Prochains trams à l\'arrêt le plus proche</string>
+    <string name="refresh">Actualiser</string>
+    <string name="refreshing">Actualisation en cours</string>
+
+    <!-- Mentions affichées dans le widget, la notification et l'application -->
+    <string name="theoretical">théorique</string>
+    <string name="theoretical_long">horaire théorique</string>
+    <string name="realtime">temps réel</string>
+    <string name="theoretical_header">Horaires théoriques</string>
+    <string name="theoretical_header_short">Théorique</string>
+    <string name="realtime_header">Temps réel · %1$s</string>
+    <string name="realtime_unavailable">Horaires théoriques · temps réel indisponible</string>
+    <string name="tomorrow">demain</string>
+    <string name="next">puis</string>
+    <string name="then">puis %1$s</string>
+    <string name="then_theoretical">puis %1$s (théorique)</string>
+    <string name="then_realtime">puis %1$s (temps réel)</string>
+    <string name="on_time">à l\'heure</string>
+    <string name="late">retard de %1$d min</string>
+    <string name="early">avance de %1$d min</string>
+    <string name="cancelled">supprimé</string>
+
+    <string name="loading">Chargement des horaires…</string>
+    <string name="no_timetable">Horaires indisponibles : une connexion Internet est nécessaire la première fois.</string>
+    <string name="timetable_expired">Horaires enregistrés périmés : une connexion Internet est nécessaire.</string>
+    <string name="no_departure">Aucun tram prévu dans les prochaines 24 heures</string>
+
+    <!-- Lecture vocale (TalkBack) -->
+    <string name="spoken_row">%1$s : %2$s</string>
+    <string name="spoken_updated">Temps réel actualisé à %1$s</string>
+
+    <!-- Choix de l'arrêt -->
+    <string name="automatic">Auto</string>
+    <string name="location_title">Position</string>
+    <string name="location_denied">Autoriser la position approximative permet d\'afficher l\'arrêt le plus proche. Elle est traitée uniquement sur le téléphone. En attendant, le dernier arrêt reste affiché.</string>
+    <string name="location_allow">Autoriser la position</string>
+    <string name="location_disabled">La localisation du téléphone est désactivée : le dernier arrêt reste affiché.</string>
+    <string name="location_enable">Ouvrir les réglages</string>
+    <string name="location_privacy">La position sert uniquement à choisir l\'arrêt. Elle est traitée sur le téléphone et n\'est jamais envoyée ni enregistrée.</string>
+    <string name="location_background_text">Écran verrouillé, Android ne donne pas la position aux applications ordinaires : l\'arrêt change alors au premier appui sur « Actualiser ». Pour qu\'il change tout seul, choisir « Toujours autoriser », ou activer le suivi en direct.</string>
+    <string name="location_background_live">Le suivi en direct a déjà accès à la position. Après un redémarrage du téléphone, il faut toutefois toucher une fois « Actualiser », sauf si « Toujours autoriser » est choisi.</string>
+    <string name="location_background_allow">Autoriser en permanence</string>
+    <string name="location_precise_text">La position approximative suffit normalement à distinguer les deux arrêts. Si l\'arrêt affiché n\'est pas le bon, la position exacte peut aider.</string>
+    <string name="location_precise_allow">Utiliser la position exacte</string>
+
+    <!-- Widget -->
+    <string name="widget_title">Widget</string>
+    <string name="widget_home_text">Le même widget s\'ajoute à l\'écran d\'accueil et à l\'écran de verrouillage.</string>
+    <string name="widget_add">Ajouter à l\'écran d\'accueil</string>
+    <string name="widget_add_unsupported">Ce lanceur ne permet pas l\'ajout direct : appuyer longuement sur l\'écran d\'accueil, puis choisir « Widgets ».</string>
+    <string name="widget_lock_text">Écran de verrouillage : à compléter.</string>
+
+    <!-- Suivi en direct -->
+    <string name="live">Suivi en direct</string>
+    <string name="live_text">Actualise le widget dès que l\'écran s\'allume, puis environ toutes les 30 secondes sur l\'écran de verrouillage. Android exige en échange une notification permanente, qui affiche aussi les prochains trams. Écran éteint, rien ne fonctionne.</string>
+    <string name="live_channel_description">Prochains trams, tant que le suivi en direct est activé</string>
+    <string name="live_stop">Arrêter</string>
+    <string name="notifications_denied">Les notifications sont refusées : le suivi fonctionne, mais rien ne l\'indique.</string>
+    <string name="notifications_allow">Autoriser les notifications</string>
+
+    <!-- Données -->
+    <string name="data_title">Données</string>
+    <string name="data_text">Horaires publics de Grand Reims Mobilités, publiés sur transport.data.gouv.fr. Application personnelle, sans lien avec l\'exploitant : aucun compte, aucune publicité, aucun serveur intermédiaire.</string>
+</resources>
