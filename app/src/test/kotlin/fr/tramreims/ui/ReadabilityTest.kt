@@ -43,8 +43,9 @@ class ReadabilityTest : ScreenTest() {
     )
 
     private fun checkEveryScreen(fontScale: Float, texts: Texts = Texts()) {
-        val welcome = Samples.noFavorite.copy(timetable = network)
-        show(welcome, fontScale = fontScale)
+        show(Samples.noFavorite.copy(timetableFailed = true), fontScale = fontScale)
+        assertReadable("première ouverture, hors connexion")
+        state = Samples.noFavorite.copy(timetable = network)
         assertReadable("première ouverture")
 
         state = incident

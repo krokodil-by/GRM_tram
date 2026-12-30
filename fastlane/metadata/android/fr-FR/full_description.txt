@@ -1,6 +1,6 @@
 Les prochains trams et bus du Grand Reims, en grand, sans chercher.
 
-• Tout le réseau : 28 lignes et 391 arrêts, tramway et bus.
+• Tout le réseau : tramway et bus, toutes les lignes et tous les arrêts des données officielles.
 • L'arrêt favori le plus proche s'affiche tout seul ; il peut aussi être choisi à la main.
 • Un widget pour l'écran d'accueil et, sur les téléphones qui l'acceptent, pour l'écran de verrouillage.
 • Un suivi en direct facultatif, qui garde les passages à jour téléphone verrouillé.

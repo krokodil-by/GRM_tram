@@ -1,6 +1,6 @@
 The next trams and buses in Greater Reims, France, in large print and without searching.
 
-• The whole network: 28 lines and 391 stops, trams and buses.
+• The whole network: every tram and bus line and every stop in the official data.
 • The nearest favourite stop is shown automatically, or pick one by hand.
 • A widget for the home screen and, on phones that accept it, for the lock screen.
 • Optional live tracking keeps departures up to date while the phone is locked.

@@ -104,11 +104,14 @@ class WidgetRendererTest {
 
     @Test
     fun `les textes ressortent nettement sur le fond, dans tous les thèmes`() {
-        for (theme in Theme.entries) for (night in listOf(false, true)) {
-            val view = render(Samples.danton.copy(display = Display(theme = theme)), lockScreen, night = night)
-            val background = view.findViewById<View>(android.R.id.background).backgroundTintList!!.defaultColor
+        for (state in listOf(Samples.danton, Samples.theoretical)) for (theme in Theme.entries) for (night in listOf(false, true)) {
+            val view = render(state.copy(display = Display(theme = theme)), lockScreen, night = night)
             for (text in visible(view).filterIsInstance<TextView>().filter { it.id != R.id.line_name }) {
-                val contrast = LineColors.contrast(text.currentTextColor, background)
+                // Un passage est écrit sur sa carte, l'en-tête sur le fond du widget.
+                val behind = generateSequence<View>(text) { it.parent as? View }
+                    .first { it.id == R.id.row || it.id == android.R.id.background }
+                    .backgroundTintList!!.defaultColor
+                val contrast = LineColors.contrast(text.currentTextColor, behind)
                 assertTrue("« ${text.text} » $theme $night : $contrast", contrast >= 4.5)
             }
         }

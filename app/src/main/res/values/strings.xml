@@ -115,7 +115,7 @@
 
     <!-- Live tracking -->
     <string name="live">Live tracking</string>
-    <string name="live_summary">Departures always up to date on the lock screen</string>
+    <string name="live_summary">Keeps departures up to date on the lock screen</string>
     <string name="live_text">The widget is refreshed as soon as the screen turns on, then about every 30 seconds while the phone is locked. In return, Android requires a permanent notification, which also shows the departures. With the screen off, the app rests.</string>
     <string name="live_channel_description">Next departures, as long as live tracking is on</string>
     <string name="live_stop">Stop</string>

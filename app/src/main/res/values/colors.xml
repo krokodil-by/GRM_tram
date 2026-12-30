@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Couleurs dynamiques Material You : elles suivent le fond d'écran. Les rôles exacts n'existent que
-     depuis Android 14 (values-v34) ; Android 12 et 13 reçoivent la teinte la plus proche. -->
+     depuis Android 14 (values-v34) ; Android 12 et 13 reçoivent la teinte la plus proche de celle des écrans. -->
 <resources>
     <color name="surface_container">@color/surface_container_light</color>
     <color name="surface_bright">@color/surface_bright_light</color>
@@ -10,17 +10,17 @@
     <color name="primary">@color/primary_light</color>
     <color name="secondary_container">@color/secondary_container_light</color>
     <color name="on_secondary_container">@color/on_secondary_container_light</color>
-    <color name="surface_container_light">@android:color/system_neutral1_50</color>
-    <color name="surface_bright_light">@android:color/system_neutral1_10</color>
-    <color name="on_surface_light">@android:color/system_neutral1_900</color>
+    <color name="surface_container_light">@android:color/system_neutral2_50</color>
+    <color name="surface_bright_light">@android:color/system_neutral2_10</color>
+    <color name="on_surface_light">@android:color/system_neutral2_900</color>
     <color name="on_surface_variant_light">@android:color/system_neutral2_700</color>
     <color name="outline_variant_light">@android:color/system_neutral2_200</color>
     <color name="primary_light">@android:color/system_accent1_600</color>
     <color name="secondary_container_light">@android:color/system_accent2_100</color>
     <color name="on_secondary_container_light">@android:color/system_accent2_700</color>
-    <color name="surface_container_dark">@android:color/system_neutral1_900</color>
-    <color name="surface_bright_dark">@android:color/system_neutral1_800</color>
-    <color name="on_surface_dark">@android:color/system_neutral1_100</color>
+    <color name="surface_container_dark">@android:color/system_neutral2_900</color>
+    <color name="surface_bright_dark">@android:color/system_neutral2_800</color>
+    <color name="on_surface_dark">@android:color/system_neutral2_100</color>
     <color name="on_surface_variant_dark">@android:color/system_neutral2_200</color>
     <color name="outline_variant_dark">@android:color/system_neutral2_700</color>
     <color name="primary_dark">@android:color/system_accent1_200</color>

@@ -52,10 +52,10 @@ Textes en anglais, à copier tels quels.
 
 ### Sécurité des données
 
-- Collecte ou partage de données : **aucun**. La position est traitée sur le téléphone uniquement,
-  ce que Google ne considère pas comme une collecte.
-- Données chiffrées pendant le transfert : oui (HTTPS).
-- Création de compte : non.
+- Collecte ou partage de données : **non**. La position est traitée sur le téléphone uniquement, ce que
+  Google [ne considère pas comme une collecte](https://support.google.com/googleplay/android-developer/answer/10787469?hl=fr).
+- Si les questions suivantes sont posées : données chiffrées pendant le transfert, oui (HTTPS) ;
+  création de compte, non.
 
 ### Position exacte
 

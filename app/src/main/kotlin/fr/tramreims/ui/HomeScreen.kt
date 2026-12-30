@@ -86,6 +86,17 @@ fun HomeScreen(state: TramState, phone: PhoneState, actions: MainActions, open: 
     }
 }
 
+/** Premier téléchargement du réseau : en cours, ou impossible sans connexion. */
+@Composable
+fun FirstDownload(state: TramState, actions: MainActions) {
+    val message = if (state.firstDownloadFailed) R.string.no_timetable else R.string.loading
+    // Peu importe ici qu'il n'y ait pas encore de favori : ce sont les arrêts qui manquent.
+    Board(state.copy(issue = Issue.NO_TIMETABLE), null, message, actions)
+}
+
+private val TramState.firstDownloadFailed: Boolean
+    get() = timetable == null && timetableFailed && !refreshing && !updatingTimetable
+
 /** Passages d'un arrêt ou, à défaut, ce qui empêche de les afficher. */
 @Composable
 fun Board(state: TramState, board: DepartureBoard?, message: Int?, actions: MainActions) {
@@ -280,11 +291,10 @@ private fun Welcome(state: TramState, actions: MainActions, open: (Screen) -> Un
                 ButtonIcon(R.drawable.ic_search)
                 Text(stringResource(R.string.search_hint))
             }
-            // Le premier chargement se fait sans rien dire ; seul un échec est signalé.
-            val offline = state.copy(issue = Issue.NO_TIMETABLE)
-            if (state.timetable == null && offline.emptyMessage(true) == R.string.no_timetable) {
+            // Le premier téléchargement se fait sans rien dire ; seul un échec est signalé.
+            if (state.firstDownloadFailed) {
                 Spacer(Modifier.size(32.dp))
-                Board(offline, null, R.string.no_timetable, actions)
+                FirstDownload(state, actions)
             }
         }
     }

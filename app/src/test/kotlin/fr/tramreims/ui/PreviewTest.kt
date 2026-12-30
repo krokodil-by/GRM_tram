@@ -23,7 +23,7 @@ class PreviewTest : ScreenTest() {
 
     @Test
     fun `première ouverture, sombre et hors connexion`() =
-        preview("bienvenue_sombre", Samples.noTimetable.copy(favorites = emptyList(), favorite = null), night = true)
+        preview("bienvenue_sombre", Samples.noFavorite.copy(timetableFailed = true), night = true)
 
     @Test
     fun passages() = preview("passages_clair", incident, PhoneState(granted))

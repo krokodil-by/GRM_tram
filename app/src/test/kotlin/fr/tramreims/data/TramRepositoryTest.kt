@@ -106,9 +106,11 @@ class TramRepositoryTest {
         repository.refresh()
         assertNull(repository.state.value.board)
         assertEquals(Issue.NO_TIMETABLE, repository.state.value.issue)
+        assertTrue(repository.state.value.timetableFailed)
 
         source.online = true
         repository.refresh()
+        assertFalse(repository.state.value.timetableFailed)
         assertEquals(2, repository.state.value.board!!.directions.size)
     }
 

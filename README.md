@@ -15,9 +15,11 @@ l'écran de verrouillage des téléphones qui l'acceptent. En français et en an
 
 <p>
   <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/1.png" width="200" alt="Passages à l'arrêt Opéra">
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/2.png" width="200" alt="Le widget sur l'écran de verrouillage">
   <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/3.png" width="200" alt="Détail d'une ligne : temps réel et horaires théoriques">
   <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/4.png" width="200" alt="Arrêts alentour et lignes qui les desservent">
   <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/5.png" width="200" alt="Choix des lignes et destinations d'un favori">
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/6.png" width="200" alt="Réglages du widget">
 </p>
 
 Application indépendante, sans lien avec Grand Reims Mobilités, la Communauté urbaine du Grand Reims

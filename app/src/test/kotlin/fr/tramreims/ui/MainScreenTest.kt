@@ -68,12 +68,28 @@ class MainScreenTest : ScreenTest() {
 
     @Test
     fun `première ouverture hors connexion - explique ce qui manque et permet de réessayer`() {
-        show(Samples.noTimetable.copy(favorites = emptyList(), favorite = null))
+        show(Samples.noFavorite.copy(timetableFailed = true))
         compose.onNodeWithText("Horaires indisponibles", substring = true).assertExists()
         button("Réessayer").performClick()
-        assertEquals(listOf("actualiser"), calls)
         tab("Arrêts")
         compose.onNodeWithText("Horaires indisponibles", substring = true).assertExists()
+        button("Réessayer").performClick()
+        assertEquals(listOf("actualiser", "actualiser"), calls)
+    }
+
+    @Test
+    fun `première ouverture - la recherche patiente jusqu'à la fin du téléchargement`() {
+        show(Samples.noFavorite)
+        compose.onNodeWithText("Horaires indisponibles", substring = true).assertDoesNotExist()
+        button("Rechercher un arrêt").performClick()
+        compose.onNodeWithText("Chargement des horaires…").assertExists()
+        compose.onNodeWithText("Aucun arrêt favori", substring = true).assertDoesNotExist()
+
+        state = state.copy(refreshing = true, updatingTimetable = true, timetableFailed = true)
+        compose.onNodeWithText("Chargement des horaires…").assertExists()
+
+        state = Samples.noFavorite.copy(timetable = network)
+        title("Les 4 arrêts").assertExists()
     }
 
     // --- Passages ---

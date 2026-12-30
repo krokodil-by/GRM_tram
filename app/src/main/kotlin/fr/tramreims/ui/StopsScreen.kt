@@ -50,7 +50,6 @@ import fr.tramreims.R
 import fr.tramreims.data.TramState
 import fr.tramreims.engine.NearbyStation
 import fr.tramreims.engine.StationSearch
-import fr.tramreims.engine.emptyMessage
 import fr.tramreims.model.Station
 import java.util.Locale
 
@@ -99,7 +98,7 @@ fun StopsScreen(
                 verticalArrangement = Arrangement.spacedBy(GROUP_GAP),
             ) {
                 when {
-                    stations.isEmpty() -> item { Hint(stringResource(state.emptyMessage(true) ?: R.string.loading)) }
+                    stations.isEmpty() -> item { FirstDownload(state, actions) }
                     query.isNotBlank() -> {
                         if (results.isEmpty()) item { Hint(stringResource(R.string.search_empty)) }
                         stationRows(results.map { NearbyStation(it, null) }, "nom")

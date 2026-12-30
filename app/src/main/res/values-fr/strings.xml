@@ -115,7 +115,7 @@
 
     <!-- Suivi en direct -->
     <string name="live">Suivi en direct</string>
-    <string name="live_summary">Passages toujours à jour sur l\'écran de verrouillage</string>
+    <string name="live_summary">Garde les passages à jour sur l\'écran de verrouillage</string>
     <string name="live_text">Le widget s\'actualise dès que l\'écran s\'allume, puis environ toutes les 30 secondes téléphone verrouillé. En échange, Android impose une notification permanente, qui affiche aussi les passages. Écran éteint, l\'application reste au repos.</string>
     <string name="live_channel_description">Prochains passages, tant que le suivi en direct est activé</string>
     <string name="live_stop">Arrêter</string>
