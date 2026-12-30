@@ -148,7 +148,7 @@ propose la position exacte quand des favoris sont à moins de trois kilomètres 
 | --- | --- | --- |
 | Internet, état du réseau | télécharger les horaires | oui (accordée d'office) |
 | Position approximative | choisir le favori le plus proche | non : l'arrêt peut être imposé |
-| Position exacte | départager des favoris voisins | non |
+| Position exacte | départager des favoris voisins, trouver les arrêts alentour | non |
 | Position en permanence | changer d'arrêt tout seul, écran verrouillé et sans suivi en direct | non ; absente de la version Google Play |
 | Notifications | afficher la notification du suivi en direct | non |
 | Service de premier plan | bouton « Actualiser » du widget et suivi en direct | accordée d'office |
@@ -160,8 +160,8 @@ accessible. Le suivi en direct y a accès aussi, sauf juste après un redémarra
 
 ## Vie privée
 
-- La position sert uniquement à choisir l'arrêt, sur le téléphone. Elle n'est ni enregistrée ni
-  transmise.
+- La position sert uniquement à choisir l'arrêt et à trouver ceux des alentours, sur le téléphone.
+  Elle n'est ni enregistrée ni transmise.
 - L'application ne contacte que deux adresses, celles des horaires, sans identifiant ni cookie. Elle
   télécharge toujours le réseau entier : rien n'indique quels arrêts sont suivis.
 - Les favoris restent sur le téléphone, hors de la sauvegarde Google.
@@ -246,11 +246,16 @@ deux langues, et la notification. Certains s'exécutent aussi sur Android 12 et 
 [extrait de données réelles](app/src/test/resources/donnees_reelles/LISEZMOI.md). Les aperçus du
 widget et des écrans sont enregistrés dans `app/build/apercus/`.
 
-L'APK a aussi été essayé sur un téléphone Android 17 émulé, avec les données réelles : installation,
-mise à jour et redémarrage sans perte des réglages, widget sur l'écran d'accueil et sur l'écran de
-verrouillage, actualisation automatique, bouton **Actualiser** sans déverrouiller, suivi en direct et
-son arrêt. L'émulateur désactive d'origine la page de widgets de l'écran de verrouillage : elle a été
-activée pour l'essai. Rien n'a encore été vérifié sur un vrai Pixel.
+L'APK a aussi été essayé sur deux téléphones émulés, avec les données réelles :
+
+- **Android 17** : installation, mise à jour et redémarrage sans perte des réglages, widget sur
+  l'écran d'accueil et sur l'écran de verrouillage, actualisation automatique, bouton **Actualiser**
+  sans déverrouiller, suivi en direct et son arrêt. L'émulateur désactive d'origine la page de widgets
+  de l'écran de verrouillage : elle a été activée pour l'essai ;
+- **Android 12** : première ouverture, recherche, arrêts alentour, favoris, widget posé depuis
+  l'application puis actualisé, suivi en direct, mise à jour.
+
+Rien n'a encore été vérifié sur un vrai téléphone.
 
 ## Limites
 

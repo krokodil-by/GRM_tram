@@ -419,8 +419,11 @@ class TramRepository(
     private companion object {
         const val TAG = "TramReims"
 
-        /** Garde-fou contre une boucle d'affichage trop rapide. */
-        val MIN_PAUSE: Duration = Duration.ofSeconds(1)
+        /**
+         * À un arrêt très desservi, une attente change toutes les deux ou trois secondes : ces changements
+         * sont regroupés. Une minute affichée dix secondes de trop passe inaperçue, pas la batterie.
+         */
+        val MIN_PAUSE: Duration = Duration.ofSeconds(10)
 
         /** Délais entre deux vérifications de la grille en dehors de la tâche quotidienne. */
         val RECHECK_PAUSE: Duration = Duration.ofHours(6)

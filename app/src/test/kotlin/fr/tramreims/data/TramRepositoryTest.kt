@@ -473,9 +473,11 @@ class TramRepositoryTest {
         source.realtime = ::lateNorthbound
         val repository = repository()
         repository.refresh()
-        // 14:32:00, tram à 14:38:00 : « 6 min » devient « 5 min » dès l'instant suivant.
-        assertEquals(Duration.ofSeconds(1), repository.timeToNextUpdate(Duration.ofSeconds(30)))
+        // 14:32:00, tram à 14:38:00 : « 6 min » devient « 5 min » dès l'instant suivant, mais rien ne presse.
+        assertEquals(Duration.ofSeconds(10), repository.timeToNextUpdate(Duration.ofSeconds(30)))
         now += Duration.ofSeconds(10)
         assertEquals(Duration.ofSeconds(20), repository.timeToNextUpdate(Duration.ofSeconds(30)))
+        now += Duration.ofSeconds(35)
+        assertEquals("le changement de 14:33:00", 15_001, repository.timeToNextUpdate(Duration.ofMinutes(4)).toMillis())
     }
 }

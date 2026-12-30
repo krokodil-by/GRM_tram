@@ -20,7 +20,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * La dernière position connue du système est réutilisée tant qu'elle est récente : dans la plupart
  * des cas, aucune nouvelle mesure n'est déclenchée. Sinon, une mesure basse consommation (réseau
- * mobile et Wi-Fi, jamais le GPS) est demandée. La position n'est ni enregistrée ni transmise.
+ * mobile et Wi-Fi) est demandée. Seule une recherche des arrêts alentour, lancée à la main, peut
+ * allumer le GPS. La position n'est ni enregistrée ni transmise.
  */
 class LocationReader(private val context: Context) {
     private val manager = context.getSystemService(LocationManager::class.java)
@@ -35,7 +36,7 @@ class LocationReader(private val context: Context) {
      * Renvoie null si la localisation est refusée, désactivée ou introuvable.
      *
      * @param nearby vrai pour chercher les arrêts alentour, à la demande de l'utilisateur : la mesure
-     * doit alors être toute récente et un peu plus fine.
+     * doit alors être toute récente et précise, quitte à prendre plus de temps.
      */
     @SuppressLint("MissingPermission")
     suspend fun read(nearby: Boolean = false): GeoPoint? {
@@ -45,7 +46,8 @@ class LocationReader(private val context: Context) {
                 .mapNotNull { manager.getLastKnownLocation(it) }
                 .maxByOrNull { it.elapsedRealtimeNanos }
             val limit = if (nearby) NEARBY_MAX_AGE else MAX_AGE
-            val location = last?.takeIf { it.age <= limit } ?: measure(nearby) ?: last.takeIf { nearby }
+            // Sans nouvelle mesure, une position de quelques minutes vaut mieux que rien ; plus ancienne, elle tromperait.
+            val location = last?.takeIf { it.age <= limit } ?: measure(nearby) ?: last?.takeIf { it.age <= MAX_AGE }
             location?.toPoint()
         } catch (_: SecurityException) {
             // Autorisation retirée entre-temps, ou lecture en arrière-plan non autorisée.
@@ -56,11 +58,12 @@ class LocationReader(private val context: Context) {
     @SuppressLint("MissingPermission")
     private suspend fun measure(nearby: Boolean): Location? {
         val provider = PROVIDERS.firstOrNull { manager.hasProvider(it) && manager.isProviderEnabled(it) } ?: return null
+        val timeout = if (nearby) NEARBY_TIMEOUT else TIMEOUT
         val request = LocationRequest.Builder(0)
-            .setQuality(if (nearby) LocationRequest.QUALITY_BALANCED_POWER_ACCURACY else LocationRequest.QUALITY_LOW_POWER)
-            .setDurationMillis(MEASURE_TIMEOUT.toMillis())
+            .setQuality(if (nearby) LocationRequest.QUALITY_HIGH_ACCURACY else LocationRequest.QUALITY_LOW_POWER)
+            .setDurationMillis(timeout.toMillis())
             .build()
-        return withTimeoutOrNull(MEASURE_TIMEOUT.toMillis()) {
+        return withTimeoutOrNull(timeout.toMillis()) {
             suspendCancellableCoroutine { continuation ->
                 val cancellation = CancellationSignal()
                 continuation.invokeOnCancellation { cancellation.cancel() }
@@ -79,6 +82,9 @@ class LocationReader(private val context: Context) {
         val PROVIDERS = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER)
         val MAX_AGE: Duration = Duration.ofMinutes(5)
         val NEARBY_MAX_AGE: Duration = Duration.ofSeconds(30)
-        val MEASURE_TIMEOUT: Duration = Duration.ofSeconds(8)
+        val TIMEOUT: Duration = Duration.ofSeconds(8)
+
+        /** Le GPS met souvent plus de dix secondes à donner une première position. */
+        val NEARBY_TIMEOUT: Duration = Duration.ofSeconds(20)
     }
 }
