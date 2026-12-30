@@ -8,10 +8,14 @@ import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+import android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
 import android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
 import android.provider.Settings.ACTION_SETTINGS
+import android.provider.Settings.EXTRA_APP_PACKAGE
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -33,6 +37,7 @@ import fr.tramreims.widget.TramWidget
 import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -40,21 +45,26 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity(), MainActions {
     private val app by lazy { tramApp }
 
-    private var access by mutableStateOf(Access())
-    private var liveEnabled by mutableStateOf(false)
+    private var phone by mutableStateOf(PhoneState())
+
+    /** Instant de la dernière demande d'autorisation, et vrai si elle vient de [lookAround]. */
+    private var askedAt = 0L
+    private var lookingAround = false
 
     private val permissionRequest = registerForActivityResult(RequestMultiplePermissions()) { results ->
-        access = Access.read(this)
+        readPhone()
+        val refused = results.isNotEmpty() && results.none { it.value }
         when {
-            // Refus définitif : Android n'affiche plus sa boîte de dialogue, seuls les réglages restent.
-            results.isNotEmpty() && results.none { it.value } && results.none { shouldShowRequestPermissionRationale(it.key) } ->
-                openAppSettings()
+            // Après un refus définitif, Android répond aussitôt, sans rien afficher : seuls les réglages restent.
+            refused && SystemClock.elapsedRealtime() - askedAt < SILENT_REFUSAL.toMillis() -> openAppSettings()
             results.keys.any { it != POST_NOTIFICATIONS } -> {
                 refresh()
                 // Le service en cours ne profite de la nouvelle autorisation qu'une fois relancé.
                 if (app.settings.live) LiveService.start(this)
+                if (lookingAround && phone.access.location) lookAround()
             }
         }
+        lookingAround = false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,11 +73,12 @@ class MainActivity : ComponentActivity(), MainActions {
         TimetableJob.schedule(this)
         setContent {
             val state by app.repository.state.collectAsStateWithLifecycle()
-            TramTheme { MainScreen(state, access, liveEnabled, actions = this) }
+            TramTheme { MainScreen(state, phone, actions = this) }
         }
         lifecycleScope.launch(Dispatchers.Default) {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                app.repository.refresh(MAX_AGE)
+                // Le tout premier téléchargement se termine même si l'application est quittée.
+                app.scope.launch { app.repository.refresh(MAX_AGE) }.join()
                 TramWidget.publishPreview(this@MainActivity, app.repository.state.value)
                 while (true) {
                     delay(RENDER_PERIOD.toMillis())
@@ -77,20 +88,42 @@ class MainActivity : ComponentActivity(), MainActions {
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        // Les autorisations ont pu changer dans les réglages du téléphone.
-        access = Access.read(this)
-        liveEnabled = app.settings.live
-        // Relance le suivi s'il a été interrompu, et lui rend l'accès à la position.
-        if (liveEnabled) LiveService.start(this)
+    override fun onStart() {
+        super.onStart()
+        app.repository.open = true
     }
 
-    override fun refresh() = run { app.repository.refresh() }
+    override fun onStop() {
+        app.repository.open = false
+        super.onStop()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Les autorisations ont pu changer dans les réglages du téléphone, et le widget être posé ou retiré.
+        readPhone()
+        // Relance le suivi s'il a été interrompu, et lui rend l'accès à la position.
+        if (phone.live) LiveService.start(this)
+    }
+
+    private fun readPhone() {
+        phone = phone.copy(
+            access = Access.read(this),
+            live = app.settings.live,
+            suggestWidget = !app.settings.widgetDeclined && !TramWidget.isInstalled(this),
+        )
+    }
+
+    override fun refresh(): Job = app.scope.launch { app.repository.refresh() }
+
+    override fun visit(stationId: String?) {
+        app.repository.visited = stationId
+        run { app.repository.render() }
+    }
 
     override fun choose(favorite: Favorite?) = run { app.repository.choose(favorite) }
 
-    override fun save(favorite: Favorite) = run { app.repository.save(favorite) }
+    override fun save(favorite: Favorite, index: Int?) = run { app.repository.save(favorite, index) }
 
     override fun delete(favorite: Favorite) = run { app.repository.delete(favorite) }
 
@@ -108,16 +141,16 @@ class MainActivity : ComponentActivity(), MainActions {
         run { app.repository.setDisplay(display) }
     }
 
-    /** Un geste va à son terme même si l'écran est quitté aussitôt. */
+    /** Un geste va à son terme même si l'écran est quitté aussitôt. Les gestes s'exécutent dans l'ordre. */
     private fun run(action: suspend CoroutineScope.() -> Unit) {
-        app.scope.launch(block = action)
+        app.scope.launch(GESTURES, block = action)
     }
 
     override fun setLive(enabled: Boolean) {
         app.settings.live = enabled
-        liveEnabled = enabled
+        phone = phone.copy(live = enabled)
         if (enabled) {
-            if (!access.notifications) permissionRequest.launch(arrayOf(POST_NOTIFICATIONS))
+            if (!phone.access.notifications && NOTIFICATIONS_ON_REQUEST) allowNotifications()
             LiveService.start(this)
         } else {
             LiveService.stop(this)
@@ -126,16 +159,47 @@ class MainActivity : ComponentActivity(), MainActions {
 
     override fun addWidget(): Boolean = TramWidget.requestPin(this)
 
-    override fun allowLocation() = permissionRequest.launch(arrayOf(ACCESS_COARSE_LOCATION))
+    override fun declineWidget() {
+        app.settings.widgetDeclined = true
+        phone = phone.copy(suggestWidget = false)
+    }
 
-    override fun allowPreciseLocation() =
-        permissionRequest.launch(arrayOf(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION))
+    override fun lookAround() {
+        if (!phone.access.location) {
+            lookingAround = true
+            return allowPreciseLocation()
+        }
+        phone = phone.copy(around = Around.Searching)
+        lifecycleScope.launch {
+            val position = app.location.read(nearby = true)
+            phone = phone.copy(around = if (position != null) Around.Found(position) else Around.NotFound)
+        }
+    }
 
-    override fun allowBackgroundLocation() = permissionRequest.launch(arrayOf(ACCESS_BACKGROUND_LOCATION))
+    override fun allowLocation() = request(ACCESS_COARSE_LOCATION)
 
-    override fun allowNotifications() = permissionRequest.launch(arrayOf(POST_NOTIFICATIONS))
+    override fun allowPreciseLocation() = request(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION)
+
+    override fun allowBackgroundLocation() = request(ACCESS_BACKGROUND_LOCATION)
+
+    override fun allowNotifications() = if (NOTIFICATIONS_ON_REQUEST) {
+        request(POST_NOTIFICATIONS)
+    } else {
+        startActivity(Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, packageName))
+    }
+
+    private fun request(vararg permissions: String) {
+        askedAt = SystemClock.elapsedRealtime()
+        permissionRequest.launch(arrayOf(*permissions))
+    }
 
     override fun openLocationSettings() = startActivity(Intent(ACTION_LOCATION_SOURCE_SETTINGS))
+
+    override fun openWeb(address: String) = try {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)))
+    } catch (_: ActivityNotFoundException) {
+        // Aucun navigateur installé : rien à ouvrir.
+    }
 
     override fun openLockScreenSettings() = try {
         startActivity(Intent(ACTION_LOCK_SCREEN_SETTINGS))
@@ -149,8 +213,16 @@ class MainActivity : ComponentActivity(), MainActions {
         startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
 
     private companion object {
+        val GESTURES = Dispatchers.Default.limitedParallelism(1)
+
         /** Page « Écran de verrouillage » des Paramètres. Android la propose sans la documenter. */
         const val ACTION_LOCK_SCREEN_SETTINGS = "android.settings.LOCK_SCREEN_SETTINGS"
+
+        /** Avant Android 13, les notifications sont autorisées d'office et ne se demandent pas. */
+        val NOTIFICATIONS_ON_REQUEST = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+        /** Personne ne répond aussi vite à une question posée à l'écran. */
+        val SILENT_REFUSAL: Duration = Duration.ofMillis(400)
 
         val MAX_AGE: Duration = Duration.ofSeconds(30)
         val RENDER_PERIOD: Duration = Duration.ofSeconds(5)

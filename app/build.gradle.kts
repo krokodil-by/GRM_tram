@@ -20,14 +20,16 @@ android {
 
     defaultConfig {
         applicationId = "fr.tramreims"
-        minSdk = 37
+        minSdk = 31
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "2.0.0"
     }
 
     androidResources {
-        localeFilters += "fr"
+        // Anglais par défaut, français dans values-fr ; chacun choisit la langue dans les réglages d'Android.
+        localeFilters += listOf("en", "fr")
+        generateLocaleConfig = true
     }
 
     signingConfigs {
@@ -48,6 +50,11 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
+        // Même application pour Google Play, sans la position en arrière-plan : voir src/play.
+        create("play") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+        }
     }
 
     buildFeatures {
@@ -61,7 +68,10 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
-        unitTests.all { it.maxHeapSize = "2g" }
+        unitTests.all {
+            it.maxHeapSize = "2g"
+            it.maxParallelForks = 2
+        }
     }
 
     lint {

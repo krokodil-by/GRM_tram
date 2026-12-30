@@ -8,7 +8,11 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.os.Build.VERSION.SDK_INT
+import android.os.Build.VERSION_CODES.CINNAMON_BUN
+import android.os.Bundle
 import androidx.annotation.DrawableRes
+import androidx.annotation.RequiresApi
 import fr.tramreims.R
 import fr.tramreims.data.TramState
 import fr.tramreims.engine.WaitTime
@@ -26,11 +30,11 @@ import java.time.Duration
 import java.time.Instant
 
 /**
- * Notification du suivi en direct, au format natif « Metric » d'Android 17.
+ * Notification du suivi en direct.
  *
- * Un passage en temps réel est affiché comme un compte à rebours, entretenu par le système
- * lui-même ; un passage théorique est affiché comme une heure. Les deux ne peuvent pas être
- * confondus.
+ * Un passage en temps réel est affiché comme une attente, un passage théorique comme une heure : les
+ * deux ne peuvent pas être confondus. Android 17 présente chaque passage en colonne et entretient
+ * lui-même le compte à rebours ; les versions antérieures reçoivent les mêmes informations en texte.
  */
 class LiveNotification(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
@@ -54,13 +58,12 @@ class LiveNotification(private val context: Context) {
         val title: String,
         val source: String?,
         val message: String?,
-        val metrics: List<Metric>,
+        val entries: List<Entry>,
         /** Mise en avant (« Live Update »), réservée à l'écran de verrouillage allumé. */
         val promoted: Boolean,
     ) {
         companion object {
-            private const val MAX_METRICS = 3
-            private val COUNTDOWN_LIMIT = Duration.ofHours(1)
+            private const val MAX_ENTRIES = 3
 
             fun of(context: Context, state: TramState, now: Instant, screenOn: Boolean, locked: Boolean): Content {
                 val board = state.board
@@ -73,11 +76,11 @@ class LiveNotification(private val context: Context) {
                 val passages: List<Pair<String, Passage>> = if (rows.size == 1) {
                     // Une seule destination : la place libre sert aux passages suivants.
                     val upcoming = board!!.directions.first { it.direction == rows[0].direction }.upcoming
-                    upcoming.take(MAX_METRICS).mapIndexed { index, passage ->
+                    upcoming.take(MAX_ENTRIES).mapIndexed { index, passage ->
                         (if (index == 0) label(passage.direction) else context.getString(R.string.next)) to passage
                     }
                 } else {
-                    rows.soonest(MAX_METRICS).map { label(it.direction) to it.first }
+                    rows.soonest(MAX_ENTRIES).map { label(it.direction) to it.first }
                 }
                 return Content(
                     icon = (rows.firstOrNull()?.direction?.line?.mode ?: Mode.TRAM).icon,
@@ -90,27 +93,29 @@ class LiveNotification(private val context: Context) {
                         else -> context.getString(R.string.theoretical_header)
                     },
                     message = state.emptyMessage(passages.isEmpty())?.let(context::getString),
-                    metrics = passages.map { (label, passage) -> metric(label, passage, state, now, screenOn) },
+                    entries = passages.map { (label, passage) -> entry(label, passage, state, now, screenOn) },
                     promoted = screenOn && locked,
                 )
             }
 
-            private fun metric(label: String, passage: Passage, state: TramState, now: Instant, screenOn: Boolean): Metric {
+            private fun entry(label: String, passage: Passage, state: TramState, now: Instant, screenOn: Boolean): Entry {
                 val live = passage.status == PassageStatus.REALTIME
-                val remaining = Duration.between(now, passage.expected)
-                val value = when {
-                    // Écran éteint, rien n'est actualisé : une heure reste juste, pas un compte à rebours.
-                    !screenOn || !live || remaining >= COUNTDOWN_LIMIT ->
-                        Metric.FixedTime(passage.expected.atZone(state.zone).toLocalTime())
-                    remaining <= Duration.ZERO ->
-                        Metric.FixedText(WaitTime.until(passage.expected, now, state.zone).toString())
-                    else -> Metric.TimeDifference.forTimer(passage.expected, Metric.TimeDifference.FORMAT_ADAPTIVE)
+                // Écran éteint, rien n'est actualisé : une heure reste juste, pas un nombre de minutes.
+                val wait = if (live && screenOn) {
+                    WaitTime.until(passage.expected, now, state.zone)
+                } else {
+                    WaitTime.atClock(passage.expected, state.zone)
                 }
-                val style = if (live) Notification.SEMANTIC_STYLE_INFO else Notification.SEMANTIC_STYLE_UNSPECIFIED
-                return Metric(value, label, style)
+                // La dernière minute n'est pas décomptée : une seconde près serait une fausse précision.
+                val counted = SDK_INT >= CINNAMON_BUN && wait.unit != null &&
+                    Duration.between(now, passage.expected) >= Duration.ofMinutes(1)
+                return Entry(label, if (counted) "" else wait.toString(), live, passage.expected.takeIf { counted })
             }
         }
     }
+
+    /** Un passage : [text], ou un compte à rebours jusqu'à [countdown] quand le système sait l'entretenir. */
+    data class Entry(val label: String, val text: String, val live: Boolean, val countdown: Instant? = null)
 
     fun show(content: Content) {
         if (content != shown) manager.notify(ID, build(content))
@@ -121,7 +126,7 @@ class LiveNotification(private val context: Context) {
         val builder = Notification.Builder(context, CHANNEL)
             .setSmallIcon(content.icon)
             .setContentTitle(content.title)
-            .setContentText(content.message)
+            .setContentText(content.message ?: content.entries.joinToString(" · ") { "${it.label} ${it.text}".trim() })
             .setSubText(content.source)
             .setContentIntent(
                 PendingIntent.getActivity(
@@ -139,16 +144,36 @@ class LiveNotification(private val context: Context) {
             .setShowWhen(false)
             .setLocalOnly(true)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_DEFERRED)
-            .setRequestPromotedOngoing(content.promoted)
-        if (content.metrics.isNotEmpty()) {
-            builder.setStyle(
-                Notification.MetricStyle()
-                    .setMetrics(content.metrics)
-                    // Pas de pastille dans la barre d'état : l'information reste sur l'écran de verrouillage.
-                    .setCriticalMetric(Notification.MetricStyle.METRIC_INDEX_NONE),
-            )
+            // Sans effet avant Android 16 QPR2, qui a introduit cette mise en avant.
+            .addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, content.promoted) })
+        if (content.entries.isNotEmpty()) {
+            builder.setStyle(if (SDK_INT >= CINNAMON_BUN) columns(content.entries) else lines(content))
         }
         return builder.build()
+    }
+
+    @RequiresApi(CINNAMON_BUN)
+    private fun columns(entries: List<Entry>): Notification.Style {
+        val metrics = entries.map { entry ->
+            val value = entry.countdown
+                ?.let { Metric.TimeDifference.forTimer(it, Metric.TimeDifference.FORMAT_ADAPTIVE) }
+                ?: Metric.FixedText(entry.text)
+            val style = if (entry.live) Notification.SEMANTIC_STYLE_INFO else Notification.SEMANTIC_STYLE_UNSPECIFIED
+            Metric(value, entry.label, style)
+        }
+        return Notification.MetricStyle()
+            .setMetrics(metrics)
+            // Pas de pastille dans la barre d'état : l'information reste sur l'écran de verrouillage.
+            .setCriticalMetric(Notification.MetricStyle.METRIC_INDEX_NONE)
+    }
+
+    private fun lines(content: Content): Notification.Style {
+        val announced = content.entries.none { it.live }
+        val lines = content.entries.map { entry ->
+            val template = if (entry.live || announced) R.string.live_entry else R.string.live_entry_theoretical
+            context.getString(template, entry.label, entry.text)
+        }
+        return Notification.BigTextStyle().bigText(lines.joinToString("\n"))
     }
 
     private fun action(label: Int, intent: PendingIntent): Notification.Action =
@@ -166,5 +191,8 @@ class LiveNotification(private val context: Context) {
     companion object {
         const val ID = 1
         private const val CHANNEL = "suivi_en_direct"
+
+        /** Même valeur que `Notification.EXTRA_REQUEST_PROMOTED_ONGOING`, déclarée depuis Android 16 QPR2. */
+        private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
     }
 }

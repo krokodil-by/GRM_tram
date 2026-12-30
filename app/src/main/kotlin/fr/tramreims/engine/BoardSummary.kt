@@ -6,8 +6,10 @@ import fr.tramreims.model.Passage
 import java.time.Duration
 import java.time.Instant
 
-/** Une ligne du widget ou de la notification : une destination et ses deux prochains passages. */
-data class SummaryRow(val direction: Direction, val first: Passage, val second: Passage?)
+/** Une ligne du widget ou de la notification : une destination, son prochain passage et les suivants. */
+data class SummaryRow(val direction: Direction, val first: Passage, val following: List<Passage> = emptyList()) {
+    val second: Passage? get() = following.firstOrNull()
+}
 
 /**
  * Destinations réellement desservies en ce moment.
@@ -16,10 +18,10 @@ data class SummaryRow(val direction: Direction, val first: Passage, val second: 
  * matin ou du soir) n'encombre pas l'affichage. En fin de service, les premiers départs du lendemain
  * sont annoncés.
  */
-fun DepartureBoard.summary(second: Boolean = true): List<SummaryRow> {
+fun DepartureBoard.summary(following: Boolean = true): List<SummaryRow> {
     val rows = directions.mapNotNull { direction ->
-        val upcoming = direction.upcoming
-        upcoming.firstOrNull()?.let { SummaryRow(direction.direction, it, upcoming.getOrNull(1).takeIf { second }) }
+        val upcoming = direction.upcoming.take(if (following) 1 + FOLLOWING else 1)
+        upcoming.firstOrNull()?.let { SummaryRow(direction.direction, it, upcoming.drop(1)) }
     }
     val earliest = rows.minOfOrNull { it.first.expected } ?: return emptyList()
     val horizon = maxOf(computedAt, earliest) + SERVICE_WINDOW
@@ -39,7 +41,7 @@ fun List<SummaryRow>.soonest(count: Int): List<SummaryRow> {
  * Permet de ne redessiner le widget que lorsque c'est utile.
  */
 fun List<SummaryRow>.nextChangeAfter(now: Instant): Instant? =
-    flatMap { listOfNotNull(it.first, it.second) }.minOfOrNull { it.nextChangeAfter(now) }
+    flatMap { it.following + it.first }.minOfOrNull { it.nextChangeAfter(now) }
 
 private fun Passage.nextChangeAfter(now: Instant): Instant {
     val remaining = Duration.between(now, expected)
@@ -54,6 +56,7 @@ private fun Passage.nextChangeAfter(now: Instant): Instant {
     return maxOf(change, now).plusMillis(1)
 }
 
+private const val FOLLOWING = 2
 private val SERVICE_WINDOW: Duration = Duration.ofHours(2)
 private val ONE_HOUR: Duration = Duration.ofHours(1)
 private val ONE_MINUTE: Duration = Duration.ofMinutes(1)

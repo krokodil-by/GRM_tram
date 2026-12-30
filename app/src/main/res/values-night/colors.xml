@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Couleurs dynamiques Material You : elles suivent le fond d'écran et le thème du système. -->
+<!-- Thème sombre : seuls les rôles changent. -->
 <resources>
-    <color name="widget_background">@android:color/system_surface_container_dark</color>
-    <color name="widget_text">@android:color/system_on_surface_dark</color>
-    <color name="widget_text_secondary">@android:color/system_on_surface_variant_dark</color>
-    <color name="widget_realtime">@android:color/system_primary_dark</color>
-    <color name="widget_ripple">@android:color/system_outline_variant_dark</color>
+    <color name="surface_container">@color/surface_container_dark</color>
+    <color name="surface_bright">@color/surface_bright_dark</color>
+    <color name="on_surface">@color/on_surface_dark</color>
+    <color name="on_surface_variant">@color/on_surface_variant_dark</color>
+    <color name="outline_variant">@color/outline_variant_dark</color>
+    <color name="primary">@color/primary_dark</color>
+    <color name="secondary_container">@color/secondary_container_dark</color>
+    <color name="on_secondary_container">@color/on_secondary_container_dark</color>
 </resources>

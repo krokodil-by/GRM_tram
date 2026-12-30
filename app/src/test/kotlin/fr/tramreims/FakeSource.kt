@@ -3,6 +3,7 @@ package fr.tramreims
 import fr.tramreims.data.Download
 import fr.tramreims.data.TransitSource
 import fr.tramreims.data.Validators
+import fr.tramreims.model.Favorite
 import java.io.File
 import java.io.IOException
 import java.time.Duration
@@ -73,7 +74,18 @@ class FakeSource(@Volatile var archive: File?) : TransitSource {
     }
 }
 
-/** L'application réelle, alimentée par des données simulées. */
-class TestTramApp : TramApp() {
+/** L'application réelle, alimentée par des données simulées et déjà réglée sur deux favoris. */
+open class TestTramApp : TramApp() {
     public override val source: FakeSource by lazy { FakeSource.runningNow() }
+    protected open val favorites = Samples.favorites
+
+    override fun onCreate() {
+        super.onCreate()
+        settings.favorites = favorites
+    }
+}
+
+/** La même, à sa première ouverture. */
+class NewTramApp : TestTramApp() {
+    override val favorites = emptyList<Favorite>()
 }

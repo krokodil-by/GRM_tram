@@ -59,10 +59,4 @@ class FavoriteTest {
         assertEquals(listOf(saintRemi), shown(hidden))
         assertEquals("tout était masqué : tout revient", station.directions, shown(hidden.withLine(station, tram, shown = true)))
     }
-
-    @Test
-    fun `les favoris de départ sont limités au tram`() {
-        assertEquals(listOf("Danton-Rauseo", "Gare Champagne TGV"), Favorite.DEFAULTS.map { it.name })
-        assertTrue(Favorite.DEFAULTS.all { it.shows(neufchatel) && !it.shows(saintRemi) })
-    }
 }

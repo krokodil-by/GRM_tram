@@ -10,7 +10,6 @@ import fr.tramreims.Samples
 import fr.tramreims.data.TramState
 import fr.tramreims.model.Mode
 import java.time.Duration
-import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -29,35 +28,48 @@ class LiveNotificationTest {
     private fun content(state: TramState, screenOn: Boolean = true, locked: Boolean = true) =
         LiveNotification.Content.of(context, state, Samples.now, screenOn, locked)
 
+    @Suppress("DEPRECATION")
+    private fun metrics(content: LiveNotification.Content): List<Metric> =
+        (Notification.Builder.recoverBuilder(context, LiveNotification(context).build(content)).style as Notification.MetricStyle).metrics
+
     @Test
     fun `temps réel - un compte à rebours par destination`() {
         val content = content(Samples.danton)
         assertEquals("Danton-Rauseo", content.title)
         assertEquals("Temps réel · 14:31", content.source)
-        assertEquals(listOf("Neufchâtel", "Gare Champ. TGV"), content.metrics.map { it.label })
-        val value = content.metrics[0].value as Metric.TimeDifference
-        assertEquals(Samples.now + Duration.ofSeconds(4 * 60 + 20), value.zeroTime)
-        assertTrue(value.isTimer)
+        assertEquals(listOf("Neufchâtel", "Gare Champ. TGV"), content.entries.map { it.label })
+        assertEquals(Samples.now + Duration.ofSeconds(4 * 60 + 20), content.entries[0].countdown)
+        val metric = metrics(content)[0]
+        assertTrue((metric.value as Metric.TimeDifference).isTimer)
+        assertEquals(Notification.SEMANTIC_STYLE_INFO, metric.semanticStyle)
+    }
+
+    @Test
+    fun `la dernière minute n'est pas décomptée seconde par seconde`() {
+        val entry = content(Samples.dantonPartialServices).entries.first()
+        assertEquals("<1 min", entry.text)
+        assertNull(entry.countdown)
     }
 
     @Test
     fun `horaires théoriques - des heures, jamais de compte à rebours`() {
         val content = content(Samples.theoretical)
         assertEquals("Horaires théoriques", content.source)
-        assertEquals(listOf(LocalTime.of(14, 36, 30), LocalTime.of(14, 39, 30)), content.metrics.map { (it.value as Metric.FixedTime).value })
-        assertTrue(content.metrics.all { it.semanticStyle == Notification.SEMANTIC_STYLE_UNSPECIFIED })
+        assertEquals(listOf("14:36", "14:39"), content.entries.map { it.text })
+        assertTrue(content.entries.none { it.live || it.countdown != null })
+        assertTrue(metrics(content).all { it.semanticStyle == Notification.SEMANTIC_STYLE_UNSPECIFIED })
     }
 
     @Test
     fun `une seule destination - montre aussi les passages suivants`() {
-        assertEquals(listOf("Neufchâtel", "puis", "puis"), content(Samples.gareTgv).metrics.map { it.label })
+        assertEquals(listOf("Neufchâtel", "puis", "puis"), content(Samples.gareTgv).entries.map { it.label })
     }
 
     @Test
     fun `plusieurs lignes - nomme chacune, et garde les trois départs les plus proches`() {
         assertEquals(
             listOf("TRAM Neufchâtel", "TRAM Gare Champ. TGV", "C St-Remi"),
-            content(Samples.hub).metrics.map { it.label },
+            content(Samples.hub).entries.map { it.label },
         )
     }
 
@@ -72,7 +84,7 @@ class LiveNotificationTest {
     @Test
     fun `écran éteint - des heures, et plus de mise en avant`() {
         val content = content(Samples.danton, screenOn = false)
-        assertTrue(content.metrics.all { it.value is Metric.FixedTime })
+        assertEquals(listOf("14:36", "14:39"), content.entries.map { it.text })
         assertFalse(content.promoted)
         assertTrue(content(Samples.danton).promoted)
         assertFalse(content(Samples.danton, locked = false).promoted)
@@ -81,7 +93,7 @@ class LiveNotificationTest {
     @Test
     fun `sans horaires - un message et aucune valeur`() {
         val content = content(Samples.noTimetable)
-        assertTrue(content.metrics.isEmpty())
+        assertTrue(content.entries.isEmpty())
         assertTrue(content.message!!.startsWith("Horaires indisponibles"))
         assertNull(content.source)
         assertNull(LiveNotification(context).build(content).extras.getString(Notification.EXTRA_TEMPLATE))
@@ -100,5 +112,16 @@ class LiveNotificationTest {
     fun `deux contenus identiques sont reconnus comme tels`() {
         assertEquals(content(Samples.danton), content(Samples.danton))
         assertNotEquals(content(Samples.danton), content(Samples.theoretical))
+    }
+
+    @Test
+    @Config(sdk = [31, 34])
+    fun `avant Android 17, les mêmes informations en texte`() {
+        fun lines(state: TramState) = LiveNotification(context).build(content(state)).extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+        assertEquals("Neufchâtel : 4 min\nGare Champ. TGV : 7 min", lines(Samples.danton))
+        assertEquals("tout est déjà annoncé théorique", "Neufchâtel : 14:36\nGare Champ. TGV : 14:39", lines(Samples.theoretical))
+        assertEquals("Neufchâtel : 14:36 (théorique)\nGare Champ. TGV : 7 min", lines(Samples.dantonTheoreticalFirst))
+        val short = LiveNotification(context).build(content(Samples.danton)).extras.getCharSequence(Notification.EXTRA_TEXT)
+        assertEquals("Neufchâtel 4 min · Gare Champ. TGV 7 min", short)
     }
 }

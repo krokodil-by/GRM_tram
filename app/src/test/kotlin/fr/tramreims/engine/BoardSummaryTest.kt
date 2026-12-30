@@ -44,7 +44,7 @@ class BoardSummaryTest {
         val row = board.summary().single()
         assertEquals(inMinutes(9), row.first.expected)
         assertEquals(inMinutes(17), row.second?.expected)
-        assertNull("deuxième passage désactivé", board.summary(second = false).single().second)
+        assertNull("deuxième passage désactivé", board.summary(following = false).single().second)
     }
 
     @Test
@@ -89,7 +89,7 @@ class BoardSummaryTest {
         // Le texte affiché reste identique jusqu'à l'instant annoncé, et change à cet instant.
         for (seconds in listOf(20L, 59L, 60L, 61L, 250L, 3_599L, 3_600L, 4_000L)) {
             val passage = passage(neufchatel, now.plusSeconds(seconds), PassageStatus.SCHEDULED)
-            val change = listOf(SummaryRow(neufchatel, passage, null)).nextChangeAfter(now)!!
+            val change = listOf(SummaryRow(neufchatel, passage)).nextChangeAfter(now)!!
             val before = WaitTime.until(passage.expected, now, PARIS)
             assertEquals("$seconds s", before, WaitTime.until(passage.expected, change.minusMillis(1), PARIS))
             val gone = change > passage.expected

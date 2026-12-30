@@ -8,6 +8,7 @@ import android.location.Location
 import android.location.LocationManager
 import android.location.LocationRequest
 import android.os.CancellationSignal
+import android.os.SystemClock
 import fr.tramreims.engine.GeoPoint
 import java.time.Duration
 import kotlin.coroutines.resume
@@ -30,15 +31,21 @@ class LocationReader(private val context: Context) {
 
     val isEnabled: Boolean get() = manager.isLocationEnabled
 
-    /** Renvoie null si la localisation est refusée, désactivée ou introuvable. */
+    /**
+     * Renvoie null si la localisation est refusée, désactivée ou introuvable.
+     *
+     * @param nearby vrai pour chercher les arrêts alentour, à la demande de l'utilisateur : la mesure
+     * doit alors être toute récente et un peu plus fine.
+     */
     @SuppressLint("MissingPermission")
-    suspend fun read(): GeoPoint? {
+    suspend fun read(nearby: Boolean = false): GeoPoint? {
         if (!isPermitted || !isEnabled) return null
         return try {
             val last = PROVIDERS.filter { manager.hasProvider(it) }
                 .mapNotNull { manager.getLastKnownLocation(it) }
-                .minByOrNull { it.elapsedRealtimeAgeMillis }
-            val location = if (last != null && last.elapsedRealtimeAgeMillis <= MAX_AGE.toMillis()) last else measure()
+                .maxByOrNull { it.elapsedRealtimeNanos }
+            val limit = if (nearby) NEARBY_MAX_AGE else MAX_AGE
+            val location = last?.takeIf { it.age <= limit } ?: measure(nearby) ?: last.takeIf { nearby }
             location?.toPoint()
         } catch (_: SecurityException) {
             // Autorisation retirée entre-temps, ou lecture en arrière-plan non autorisée.
@@ -47,10 +54,10 @@ class LocationReader(private val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    private suspend fun measure(): Location? {
+    private suspend fun measure(nearby: Boolean): Location? {
         val provider = PROVIDERS.firstOrNull { manager.hasProvider(it) && manager.isProviderEnabled(it) } ?: return null
         val request = LocationRequest.Builder(0)
-            .setQuality(LocationRequest.QUALITY_LOW_POWER)
+            .setQuality(if (nearby) LocationRequest.QUALITY_BALANCED_POWER_ACCURACY else LocationRequest.QUALITY_LOW_POWER)
             .setDurationMillis(MEASURE_TIMEOUT.toMillis())
             .build()
         return withTimeoutOrNull(MEASURE_TIMEOUT.toMillis()) {
@@ -64,11 +71,14 @@ class LocationReader(private val context: Context) {
         }
     }
 
+    private val Location.age: Duration get() = Duration.ofNanos(SystemClock.elapsedRealtimeNanos() - elapsedRealtimeNanos)
+
     private fun Location.toPoint() = GeoPoint(latitude, longitude, accuracy.toDouble())
 
     private companion object {
         val PROVIDERS = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER)
         val MAX_AGE: Duration = Duration.ofMinutes(5)
+        val NEARBY_MAX_AGE: Duration = Duration.ofSeconds(30)
         val MEASURE_TIMEOUT: Duration = Duration.ofSeconds(8)
     }
 }

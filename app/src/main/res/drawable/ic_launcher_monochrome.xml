@@ -1,0 +1,16 @@
+<!-- Version à une seule couleur, teintée par Android quand les icônes suivent le fond d'écran. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M39,31.5L69,31.5C74.6,31.5 78.4,36 77.6,41.5C76.2,50.6 73.4,57.6 69.8,62.4C67.8,65.1 65,66.5 61.6,66.5L46.4,66.5C43,66.5 40.2,65.1 38.2,62.4C34.6,57.6 31.8,50.6 30.4,41.5C29.6,36 33.4,31.5 39,31.5ZM45.5,37.5L62.5,37.5A3.5,3.5 0,0 1,62.5 44.5L45.5,44.5A3.5,3.5 0,0 1,45.5 37.5Z" />
+    <path
+        android:pathData="M36.6,72.2L42.6,75.6M71.4,72.2L65.4,75.6"
+        android:strokeWidth="5.4"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+</vector>

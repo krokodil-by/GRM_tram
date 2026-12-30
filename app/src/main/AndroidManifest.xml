@@ -77,7 +77,7 @@
             android:foregroundServiceType="location|specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Affichage continu des prochains passages sur l'écran de verrouillage, activé par l'utilisateur, et actualisation ponctuelle demandée depuis le widget" />
+                android:value="Next departures kept up to date on the lock screen while the user has turned live tracking on, and one-off refresh requested with the widget button" />
         </service>
     </application>
 </manifest>

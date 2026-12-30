@@ -2,8 +2,10 @@ package fr.tramreims.data
 
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
+import fr.tramreims.Samples
 import fr.tramreims.model.Display
 import fr.tramreims.model.Favorite
 import fr.tramreims.model.HiddenDestination
@@ -35,12 +37,17 @@ class SettingsTest {
         hidden = setOf(HiddenDestination("TRAM", "Léon Blum"), HiddenDestination("C", "Dépôt")),
     )
 
+    /** Réglages laissés par une version antérieure à la 2.0. */
+    private fun stored(edit: SharedPreferences.Editor.() -> Unit) =
+        context.getSharedPreferences("reglages", Context.MODE_PRIVATE).edit(action = edit)
+
     @Test
-    fun `réglages de départ`() {
+    fun `une nouvelle installation commence sans aucun arrêt`() {
         val settings = reload()
-        assertEquals(Favorite.DEFAULTS, settings.favorites)
-        assertEquals(Favorite.DEFAULTS.first(), settings.displayed)
+        assertEquals(emptyList<Favorite>(), settings.favorites)
+        assertNull(settings.displayed)
         assertNull(settings.chosen)
+        assertFalse(settings.widgetDeclined)
         assertTrue(settings.automatic)
         assertFalse(settings.live)
         assertEquals(Display(rows = null, second = true, theme = Theme.SYSTEM), settings.display)
@@ -65,6 +72,20 @@ class SettingsTest {
     }
 
     @Test
+    fun `une installation 1_0 jamais modifiée garde ses deux favoris`() {
+        stored { putLong("horaires_verifies", 1_798_000_000_000) }
+        assertEquals(listOf("Danton-Rauseo", "Gare Champagne TGV"), reload().favorites.map { it.name })
+        assertEquals("208401", reload().displayed?.stationId)
+        assertEquals("une seule fois", listOf(opera), reload().run { favorites = listOf(opera); reload().favorites })
+    }
+
+    @Test
+    fun `une installation 1_0 garde les favoris choisis, même tous supprimés`() {
+        stored { putString("favoris", "[]") }
+        assertEquals(emptyList<Favorite>(), reload().favorites)
+    }
+
+    @Test
     fun `des favoris tous supprimés ne reviennent pas`() {
         reload().favorites = emptyList()
         assertEquals(emptyList<Favorite>(), reload().favorites)
@@ -74,16 +95,16 @@ class SettingsTest {
     @Test
     fun `un favori choisi puis supprimé laisse la place au premier`() {
         reload().apply {
-            favorites = listOf(opera, Favorite.DEFAULTS[0])
-            chosen = Favorite.DEFAULTS[0]
+            favorites = listOf(opera, Samples.dantonFavorite)
+            chosen = Samples.dantonFavorite
             favorites = listOf(opera)
         }
         assertEquals(opera, reload().displayed)
     }
 
     @Test
-    fun `un enregistrement illisible rend les favoris de départ`() {
-        context.getSharedPreferences("reglages", Context.MODE_PRIVATE).edit { putString("favoris", "[{") }
-        assertEquals(Favorite.DEFAULTS, reload().favorites)
+    fun `un enregistrement illisible n'empêche pas l'ouverture`() {
+        stored { putString("favoris", "[{") }
+        assertEquals(emptyList<Favorite>(), reload().favorites)
     }
 }

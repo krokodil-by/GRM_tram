@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Mesures du widget reprises dans WidgetRenderer. -->
 <resources>
     <dimen name="widget_header_height">44dp</dimen>
-    <dimen name="widget_bottom_padding">8dp</dimen>
+    <dimen name="widget_padding">6dp</dimen>
+    <!-- Espace sous chaque destination ; il complète la marge basse sous la dernière. -->
+    <dimen name="widget_gap">2dp</dimen>
+    <dimen name="widget_bottom_padding">4dp</dimen>
 </resources>

@@ -136,7 +136,7 @@ class ServiceDays(private val origin: LocalDate, private val days: BitSet) {
             ofEpochDays(dates.map { it.toEpochDay().toInt() }.toIntArray())
 
         fun ofEpochDays(epochDays: IntArray): ServiceDays {
-            val origin = epochDays.minOrNull() ?: return ServiceDays(LocalDate.EPOCH, BitSet())
+            val origin = epochDays.minOrNull() ?: return ServiceDays(LocalDate.ofEpochDay(0), BitSet())
             val bits = BitSet()
             for (day in epochDays) if (day - origin <= MAX_DAYS) bits.set(day - origin)
             return ServiceDays(LocalDate.ofEpochDay(origin.toLong()), bits)

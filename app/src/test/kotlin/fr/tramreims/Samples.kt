@@ -19,6 +19,13 @@ import java.time.Instant
 object Samples {
     val now: Instant = at(TUESDAY, "14:32:10")
 
+    val dantonFavorite = Favorite("208401", "Danton-Rauseo", 49.2709263, 4.0214951, lineIds = setOf("TRAM"))
+    val gareFavorite = Favorite(
+        "151784", "Gare de Champagne-Ardenne TGV", 49.2163152, 3.9963321,
+        customName = "Gare Champagne TGV", lineIds = setOf("TRAM"),
+    )
+    val favorites = listOf(dantonFavorite, gareFavorite)
+
     /** Lignes réelles, avec leurs couleurs officielles. */
     val tram = line("TRAM", Mode.TRAM, "E0001B")
     val busC = line("C", Mode.BUS, "004077")
@@ -62,15 +69,13 @@ object Samples {
         refreshing: Boolean = false,
         issue: Issue? = null,
     ) = TramState(
+        favorites = favorites,
         favorite = favorite,
         board = DepartureBoard(now, directions.toList(), realtime),
         refreshedAt = now.minusSeconds(12),
         refreshing = refreshing,
         issue = issue,
     )
-
-    private val dantonFavorite = Favorite.DEFAULTS[0]
-    private val gareFavorite = Favorite.DEFAULTS[1]
 
     /** Danton-Rauseo en pleine journée, deux destinations suivies en temps réel. */
     val danton = state(
@@ -135,6 +140,6 @@ object Samples {
         passages(Direction(bus25, "Z.I. Pompelle"), 28, 58, status = SCHEDULED),
     )
 
-    val noTimetable = TramState(issue = Issue.NO_TIMETABLE)
-    val noFavorite = TramState(favorites = emptyList(), issue = Issue.NO_FAVORITE)
+    val noTimetable = TramState(favorites = favorites, issue = Issue.NO_TIMETABLE)
+    val noFavorite = TramState(issue = Issue.NO_FAVORITE)
 }

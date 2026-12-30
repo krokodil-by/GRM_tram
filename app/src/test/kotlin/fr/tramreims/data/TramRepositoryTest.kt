@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import fr.tramreims.FakeFeed
 import fr.tramreims.FakeGtfs
 import fr.tramreims.FakeSource
+import fr.tramreims.Samples
 import fr.tramreims.TUESDAY
 import fr.tramreims.at
 import fr.tramreims.engine.GeoPoint
@@ -19,10 +20,10 @@ import fr.tramreims.realtime.RealtimeFeed
 import java.io.File
 import java.time.Duration
 import java.time.Instant
-import java.time.InstantSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,7 +40,7 @@ import org.robolectric.annotation.Config
 @Config(application = Application::class)
 class TramRepositoryTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val settings = Settings(context)
+    private val settings = Settings(context).apply { favorites = Samples.favorites }
     private val source = FakeSource(
         FakeGtfs.archive(
             FakeGtfs.north("N1", "14:16"),
@@ -58,7 +59,7 @@ class TramRepositoryTest {
 
     private val danton = "Danton-Rauseo"
     private val gareTgv = "Gare Champagne TGV"
-    private val gareFavorite = Favorite.DEFAULTS[1]
+    private val gareFavorite = Samples.gareFavorite
 
     private fun TestScope.repository() = TramRepository(
         settings = settings,
@@ -66,7 +67,7 @@ class TramRepositoryTest {
         source = source,
         locate = { position },
         cacheDirectory = context.cacheDir,
-        clock = InstantSource { now },
+        clock = { now },
         io = StandardTestDispatcher(testScheduler),
         onState = { states += it },
     )
@@ -205,7 +206,7 @@ class TramRepositoryTest {
         assertEquals(listOf("21 C.C. Cormontreuil"), repository.state.value.shown)
 
         repository.delete(debre)
-        assertEquals(Favorite.DEFAULTS.map { it.name }, repository.state.value.favorites.map { it.name })
+        assertEquals(Samples.favorites.map { it.name }, repository.state.value.favorites.map { it.name })
         assertTrue(repository.state.value.stop in listOf(danton, gareTgv))
     }
 
@@ -214,7 +215,7 @@ class TramRepositoryTest {
         source.realtime = ::lateNorthbound
         val repository = repository()
         repository.refresh()
-        Favorite.DEFAULTS.forEach { repository.delete(it) }
+        Samples.favorites.forEach { repository.delete(it) }
         assertNull(repository.state.value.favorite)
         assertEquals(Issue.NO_FAVORITE, repository.state.value.issue)
         repository.refresh()
@@ -223,6 +224,51 @@ class TramRepositoryTest {
         repository.save(gareFavorite)
         assertEquals(gareTgv, repository.state.value.stop)
         assertNull(repository.state.value.issue)
+    }
+
+    @Test
+    fun `première ouverture - les horaires se chargent, sans choisir d'arrêt`() = runTest {
+        settings.favorites = emptyList()
+        val repository = repository()
+        repository.refresh()
+        assertEquals(Issue.NO_FAVORITE, repository.state.value.issue)
+        assertEquals("la recherche d'un arrêt est possible", 4, repository.state.value.timetable!!.stations.size)
+    }
+
+    @Test
+    fun `un favori retiré par erreur retrouve sa place`() = runTest {
+        val repository = repository()
+        repository.refresh()
+        val first = settings.favorites.first()
+        repository.delete(first)
+        repository.save(first, index = 0)
+        assertEquals(Samples.favorites.map { it.stationId }, settings.favorites.map { it.stationId })
+    }
+
+    @Test
+    fun `application ouverte - tous les favoris et l'arrêt consulté, fermée - le seul arrêt du widget`() = runTest {
+        source.realtime = ::lateNorthbound
+        val repository = repository()
+        repository.refresh()
+        assertTrue(repository.state.value.others.isEmpty())
+
+        repository.open = true
+        repository.render()
+        assertEquals(setOf(gareFavorite.stationId), repository.state.value.others.keys)
+        assertEquals(1, repository.state.value.boardOf(gareFavorite.stationId)!!.directions.size)
+
+        val debre = repository.state.value.timetable!!.stations.single { it.name == "Hôpital Debré" }
+        repository.visited = debre.id
+        repository.render()
+        assertEquals("un arrêt consulté montre toutes ses lignes", 3, repository.state.value.boardOf(debre.id)!!.directions.size)
+        assertEquals("le widget ne change pas d'arrêt", danton, repository.state.value.stop)
+        repository.visited = null
+        repository.render()
+        assertNull(repository.state.value.boardOf(debre.id))
+
+        repository.open = false
+        repository.render()
+        assertTrue(repository.state.value.others.isEmpty())
     }
 
     @Test
@@ -288,6 +334,18 @@ class TramRepositoryTest {
         repository.refresh(Duration.ofSeconds(30))
         assertEquals(2, source.realtimeRequests)
         assertEquals("un geste de l'utilisateur passe toujours", 3, source.run { repository.refresh(); realtimeRequests })
+    }
+
+    @Test
+    fun `une actualisation interrompue reprend dès la demande suivante`() = runTest {
+        source.realtime = { throw CancellationException("écran quitté") }
+        val repository = repository()
+        assertTrue(runCatching { repository.refresh(Duration.ofSeconds(30)) }.exceptionOrNull() is CancellationException)
+        assertFalse(repository.state.value.refreshing)
+
+        source.realtime = ::lateNorthbound
+        repository.refresh(Duration.ofSeconds(30))
+        assertEquals(REALTIME, repository.state.value.next("Neufchâtel").status)
     }
 
     @Test

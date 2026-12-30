@@ -47,25 +47,6 @@ data class Favorite(
 
     companion object {
         fun of(station: Station) = Favorite(station.id, station.name, station.latitude, station.longitude)
-
-        /** Favoris de départ. Ils se modifient et se suppriment comme les autres. */
-        val DEFAULTS = listOf(
-            Favorite(
-                stationId = "208401",
-                stationName = "Danton-Rauseo",
-                latitude = 49.2709263,
-                longitude = 4.0214951,
-                lineIds = setOf("TRAM"),
-            ),
-            Favorite(
-                stationId = "151784",
-                stationName = "Gare de Champagne-Ardenne TGV",
-                latitude = 49.2163152,
-                longitude = 3.9963321,
-                customName = "Gare Champagne TGV",
-                lineIds = setOf("TRAM"),
-            ),
-        )
     }
 }
 

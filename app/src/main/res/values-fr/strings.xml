@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nom et widget -->
+    <string name="widget_description">Prochains trams et bus à l\'arrêt favori le plus proche</string>
+    <string name="refresh">Actualiser</string>
+    <string name="refreshing">Actualisation en cours</string>
+
+    <!-- Mentions affichées dans le widget, la notification et l'application -->
+    <string name="theoretical">théorique</string>
+    <string name="theoretical_abbreviated">théo.</string>
+    <string name="theoretical_long">horaire théorique</string>
+    <string name="realtime">temps réel</string>
+    <string name="theoretical_header">Horaires théoriques</string>
+    <string name="theoretical_header_short">Théorique</string>
+    <string name="realtime_header">Temps réel · %1$s</string>
+    <string name="realtime_unavailable">Horaires théoriques · temps réel indisponible</string>
+    <string name="tomorrow">demain</string>
+    <string name="next">puis</string>
+    <string name="then">puis %1$s</string>
+    <string name="on_time">à l\'heure</string>
+    <string name="late">retard de %1$d min</string>
+    <string name="early">avance de %1$d min</string>
+    <string name="cancelled">supprimé</string>
+    <string name="loading">Chargement des horaires…</string>
+    <string name="no_timetable">Horaires indisponibles : une connexion Internet est nécessaire la première fois.</string>
+    <string name="timetable_expired">Horaires enregistrés périmés : une connexion Internet est nécessaire.</string>
+    <string name="no_departure">Aucun passage prévu dans les prochaines 24 heures</string>
+    <string name="no_favorite">Aucun arrêt favori : en ajouter un depuis l\'application.</string>
+    <string name="stop_removed">Cet arrêt ne figure plus dans les horaires du réseau.</string>
+    <string name="retry">Réessayer</string>
+
+    <!-- Lecture vocale (TalkBack) -->
+    <string name="tram">Tram</string>
+    <string name="bus">Bus</string>
+    <string name="spoken_row">%1$s, %2$s : %3$s</string>
+    <string name="spoken_updated">Temps réel actualisé à %1$s</string>
+    <string name="detailed">Développé</string>
+    <string name="folded">Réduit</string>
+    <string name="selected">Sélectionné</string>
+
+    <!-- Navigation -->
+    <string name="back">Retour</string>
+    <string name="tab_departures">Passages</string>
+    <string name="tab_stops">Arrêts</string>
+    <string name="settings">Réglages</string>
+    <string name="not_now">Plus tard</string>
+    <string name="undo">Annuler</string>
+
+    <!-- Première ouverture -->
+    <string name="welcome_title">Le prochain tram ou bus, d\'un coup d\'œil</string>
+    <string name="welcome_text">Choisir un arrêt du Grand Reims pour voir ses prochains passages ici et dans un widget, même téléphone verrouillé.</string>
+
+    <!-- Arrêt affiché -->
+    <string name="stop_nearest">Arrêt le plus proche</string>
+    <string name="stop_automatic">Choix automatique</string>
+    <string name="stop_pinned">Arrêt épinglé</string>
+    <string name="stop_choose">Choisir l\'arrêt affiché</string>
+    <string name="stop_add">Ajouter un arrêt</string>
+    <string name="favorites_others">Autres favoris</string>
+
+    <!-- Arrêts -->
+    <string name="search_hint">Rechercher un arrêt</string>
+    <string name="search_clear">Effacer</string>
+    <string name="search_empty">Aucun arrêt ne correspond.</string>
+    <plurals name="stops_all">
+        <item quantity="one">Le seul arrêt</item>
+        <item quantity="other">Les %d arrêts</item>
+    </plurals>
+    <string name="around">Arrêts autour de moi</string>
+    <string name="around_text">La position reste sur le téléphone</string>
+    <string name="around_searching">Recherche de la position…</string>
+    <string name="around_failed">Position introuvable. Toucher pour réessayer.</string>
+    <string name="around_disabled">La localisation du téléphone est désactivée. Toucher pour ouvrir les réglages.</string>
+    <string name="around_far">Aucun arrêt du réseau à moins de 10 km</string>
+    <string name="around_again">Chercher à nouveau</string>
+    <string name="around_rough">Distances indicatives. Toucher pour utiliser la position exacte.</string>
+    <string name="favorite">Favori</string>
+    <string name="favorite_added">Ajouté aux favoris</string>
+    <string name="favorite_deleted">Retiré des favoris</string>
+
+    <!-- Favori -->
+    <string name="favorite_edit">Personnaliser</string>
+    <string name="favorite_name">Nom affiché</string>
+    <string name="favorite_directions">Lignes et destinations</string>
+    <string name="favorite_directions_text">Ce qui est décoché n\'apparaît ni dans l\'application, ni dans le widget.</string>
+    <string name="favorite_delete">Retirer des favoris</string>
+
+    <!-- Widget -->
+    <string name="widget_title">Widget</string>
+    <string name="widget_summary">Sur l\'écran d\'accueil et l\'écran de verrouillage</string>
+    <string name="widget_preview">Aperçu du widget</string>
+    <string name="widget_invitation">Encore plus rapide avec le widget</string>
+    <string name="widget_invitation_text">Les mêmes passages sans ouvrir l\'application, sur l\'écran d\'accueil ou téléphone verrouillé.</string>
+    <string name="widget_invitation_accept">Ajouter le widget</string>
+    <string name="widget_content">Contenu</string>
+    <string name="display_rows">Destinations affichées</string>
+    <string name="display_rows_text">« Auto » montre autant de destinations que la taille du widget le permet.</string>
+    <string name="display_second">Passage suivant</string>
+    <string name="display_second_text">« puis 11 min » sous chaque destination</string>
+    <string name="automatic">Auto</string>
+    <string name="widget_home_title">Écran d\'accueil</string>
+    <string name="widget_add">Ajouter à l\'écran d\'accueil</string>
+    <string name="widget_add_unsupported">Ce lanceur ne permet pas l\'ajout direct : appuyer longuement sur l\'écran d\'accueil, puis choisir « Widgets ».</string>
+    <string name="widget_lock_title">Écran de verrouillage</string>
+
+    <!-- Marche à suivre sur Google Pixel : elle cite les libellés d'Android -->
+    <string name="widget_lock_step_1">Dans les réglages de l\'écran de verrouillage, activer « Widgets sur l\'écran de verrouillage ».</string>
+    <string name="widget_lock_settings">Ouvrir ces réglages</string>
+    <string name="widget_lock_step_2">Verrouiller le téléphone et balayer l\'écran vers la gauche. Toucher « Ajouter des widgets » ou, si la page en contient déjà, appuyer longuement et choisir « Personnaliser les widgets », puis « Ajouter un widget ».</string>
+    <string name="widget_lock_step_3">Dans l\'onglet « Parcourir », choisir Passages Reims, toucher « Ajouter », puis « OK ».</string>
+    <string name="widget_lock_other">Selon le téléphone</string>
+    <string name="widget_lock_other_text">Certains téléphones acceptent ce widget sur l\'écran de verrouillage : l\'option figure alors dans leurs réglages de verrouillage. Le suivi en direct fonctionne sur tous : il affiche les passages dans une notification.</string>
+
+    <!-- Suivi en direct -->
+    <string name="live">Suivi en direct</string>
+    <string name="live_summary">Passages toujours à jour sur l\'écran de verrouillage</string>
+    <string name="live_text">Le widget s\'actualise dès que l\'écran s\'allume, puis environ toutes les 30 secondes téléphone verrouillé. En échange, Android impose une notification permanente, qui affiche aussi les passages. Écran éteint, l\'application reste au repos.</string>
+    <string name="live_channel_description">Prochains passages, tant que le suivi en direct est activé</string>
+    <string name="live_stop">Arrêter</string>
+    <string name="live_entry">%1$s : %2$s</string>
+    <string name="live_entry_theoretical">%1$s : %2$s (théorique)</string>
+    <string name="notifications_denied">Le suivi fonctionne, mais rien ne l\'indique.</string>
+    <string name="notifications_allow">Autoriser les notifications</string>
+
+    <!-- Apparence -->
+    <string name="display_theme">Thème de l\'application et du widget</string>
+    <string name="theme_system">Auto</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+
+    <!-- Position -->
+    <string name="location_denied">Avec la position approximative, le favori affiché est toujours le plus proche. Elle reste sur le téléphone. En attendant, le dernier arrêt reste affiché.</string>
+    <string name="location_allow">Autoriser la position</string>
+    <string name="location_text">Pour afficher automatiquement le favori le plus proche</string>
+    <string name="location_disabled">La localisation du téléphone est désactivée : le dernier arrêt reste affiché.</string>
+    <string name="location_enable">Ouvrir les réglages</string>
+    <string name="location_privacy">La position sert uniquement à choisir l\'arrêt. Elle est traitée sur le téléphone, jamais envoyée ni enregistrée.</string>
+    <string name="location_rough">Position approximative</string>
+    <string name="location_rough_text">Suffisante pour des favoris éloignés de plusieurs kilomètres. Pour des arrêts voisins, toucher pour utiliser la position exacte.</string>
+    <string name="location_precise">Position exacte</string>
+    <string name="location_precise_text">Distingue les arrêts voisins</string>
+    <string name="location_close_favorites">Des favoris sont voisins : la position exacte est nécessaire pour reconnaître le plus proche. Elle aussi reste sur le téléphone.</string>
+    <string name="location_precise_allow">Utiliser la position exacte</string>
+    <string name="location_background_allow">Autoriser en permanence</string>
+    <string name="location_background_text">Android ne donne pas la position à une application en arrière-plan. Téléphone verrouillé, l\'arrêt ne change donc qu\'après un appui sur « Actualiser », sauf avec « Toujours autoriser » ou le suivi en direct.</string>
+    <string name="location_background_live">Le suivi en direct a déjà accès à la position. Après un redémarrage du téléphone, il faut toutefois toucher une fois « Actualiser », sauf avec « Toujours autoriser ».</string>
+
+    <!-- Données -->
+    <string name="data_title">Horaires</string>
+    <plurals name="lines">
+        <item quantity="one">%d ligne</item>
+        <item quantity="other">%d lignes</item>
+    </plurals>
+    <plurals name="stops">
+        <item quantity="one">%d arrêt</item>
+        <item quantity="other">%d arrêts</item>
+    </plurals>
+    <string name="data_valid">Valables jusqu\'au %1$s</string>
+    <string name="data_checked">Dernière vérification : %1$s à %2$s. Quotidienne en Wi‑Fi.</string>
+    <string name="data_failed">La dernière tentative a échoué : serveur ou connexion indisponible.</string>
+    <string name="data_update">Vérifier maintenant</string>
+    <string name="data_updating">Vérification en cours…</string>
+
+    <!-- À propos -->
+    <string name="about">À propos</string>
+    <string name="about_summary">Source des données, vie privée, licences</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_independent">Application indépendante</string>
+    <string name="about_independent_text">Sans lien avec Grand Reims Mobilités, la Communauté urbaine du Grand Reims ni leur exploitant. Elle ne représente aucun organisme public.</string>
+    <string name="about_privacy">Vie privée</string>
+    <string name="about_privacy_text">Ni compte, ni publicité, ni suivi. La position, les favoris et les réglages restent sur le téléphone. L\'application ne contacte que les deux serveurs publics qui fournissent les horaires ; comme tout site web, ils voient l\'adresse IP de la connexion.</string>
+    <string name="about_sources">Sources et licences</string>
+    <string name="about_data">Horaires et temps réel</string>
+    <string name="about_data_text">Communauté urbaine du Grand Reims, sur transport.data.gouv.fr</string>
+    <string name="about_data_license">Licence Ouverte</string>
+    <string name="about_data_license_text">Conditions de réutilisation des données (Etalab)</string>
+    <string name="licenses">Composants intégrés</string>
+    <string name="licenses_summary">Police, icônes et bibliothèques</string>
+    <string name="license_font">Google Sans Flex</string>
+    <string name="license_code">Material Symbols, Jetpack Compose, Kotlin</string>
+    <string name="contact">Contact</string>
+</resources>

@@ -1,24 +1,30 @@
 package fr.tramreims.ui
 
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.UiModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import fr.tramreims.NewTramApp
 import fr.tramreims.TestTramApp
 import fr.tramreims.live.LiveService
 import fr.tramreims.model.Theme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -39,47 +45,87 @@ class MainActivityTest {
 
     private val app = ApplicationProvider.getApplicationContext<TestTramApp>()
 
-    private fun button(text: String) = compose.onNode(hasText(text) and hasClickAction())
+    private fun button(text: String) = compose.onNode(hasText(text) and hasClickAction() and !isSelectable())
+    private fun tab(name: String) = compose.onNode(hasText(name) and isSelectable()).performClick()
     private fun waitForRealtime() =
         compose.waitUntilExactlyOneExists(hasText("Temps réel", substring = true), TIMEOUT)
 
     @Test
-    fun `à l'ouverture, télécharge puis affiche les prochains passages`() {
+    fun `à l'ouverture, télécharge puis affiche les prochains passages de tous les favoris`() {
         waitForRealtime()
-        compose.onNodeWithText("Neufchâtel").assertExists()
-        compose.onNodeWithText("retard de 1 min").assertExists()
+        compose.onNode(hasText("Neufchâtel") and hasText("retard de 1 min", substring = true)).assertExists()
+        compose.waitUntil(TIMEOUT) { app.repository.state.value.others.size == 1 }
     }
 
     @Test
-    fun `choisir un favori l'affiche et le retient`() {
+    @Config(application = NewTramApp::class)
+    fun `première ouverture - trouver un arrêt, l'ajouter, voir ses passages`() {
+        compose.onNodeWithText("Le prochain tram ou bus, d'un coup d'œil").assertExists()
+        assertNull(app.settings.displayed)
+        button("Rechercher un arrêt").performClick()
+        compose.waitUntilExactlyOneExists(hasText("Hôpital Debré"), TIMEOUT)
+        compose.onNode(hasSetTextAction()).performTextInput("danton")
+        button("Danton-Rauseo").performClick()
+        compose.waitUntil(TIMEOUT) { app.repository.state.value.boardOf("208401") != null }
+        compose.onNodeWithContentDescription("Favori").performClick()
+        compose.waitUntil(TIMEOUT) { app.settings.favorites.size == 1 }
+
+        tab("Passages")
         waitForRealtime()
-        compose.onNode(hasText("Gare Champagne TGV") and isSelectable()).performClick()
+        compose.onNode(hasText("Neufchâtel") and hasText("retard de 1 min", substring = true)).assertExists()
+    }
+
+    @Test
+    fun `épingler un favori l'affiche et le retient`() {
+        waitForRealtime()
+        button("Choix automatique").performClick()
+        compose.onNode(hasText("Gare Champagne TGV") and hasAnyAncestor(isPopup())).performClick()
         compose.waitUntil(TIMEOUT) { app.repository.state.value.favorite?.name == "Gare Champagne TGV" }
         assertEquals("Gare Champagne TGV", app.settings.displayed?.name)
         assertFalse(app.settings.automatic)
+        compose.onNodeWithText("Arrêt épinglé").assertExists()
     }
 
     @Test
     fun `ajouter un arrêt trouvé par son nom, sans rien recompiler`() {
         waitForRealtime()
-        button("Ajouter un arrêt").performClick()
+        tab("Arrêts")
         compose.onNode(hasSetTextAction()).performTextInput("hop")
-        button("Hôpital Debré").performClick()
-        button("Ajouter aux favoris").performClick()
+        compose.onNodeWithContentDescription("Favori").performClick()
         compose.waitUntil(TIMEOUT) { app.settings.favorites.size == 3 }
-
-        compose.onNode(hasText("Hôpital Debré") and isSelectable()).performClick()
-        compose.waitUntil(TIMEOUT) { app.repository.state.value.favorite?.name == "Hôpital Debré" }
+        button("Hôpital Debré").performClick()
+        compose.waitUntil(TIMEOUT) { app.repository.state.value.boardOf(app.settings.favorites.last().stationId) != null }
         assertEquals(
             setOf("Neufchâtel", "Gare Champagne TGV"),
-            app.repository.state.value.board!!.directions.map { it.direction.destination }.toSet(),
+            app.repository.state.value.boardOf(app.settings.favorites.last().stationId)!!
+                .directions.map { it.direction.destination }.toSet(),
         )
     }
 
     @Test
+    fun `chercher autour de soi demande d'abord l'autorisation`() {
+        waitForRealtime()
+        tab("Arrêts")
+        button("Arrêts autour de moi").performClick()
+        compose.waitForIdle()
+        val asked = shadowOf(compose.activity).lastRequestedPermission
+        assertTrue(ACCESS_COARSE_LOCATION in asked.requestedPermissions)
+    }
+
+    @Test
+    fun `position introuvable - le dit et permet de réessayer`() {
+        shadowOf(app).grantPermissions(ACCESS_COARSE_LOCATION)
+        compose.activityRule.scenario.recreate()
+        waitForRealtime()
+        tab("Arrêts")
+        button("Arrêts autour de moi").performClick()
+        compose.waitUntilExactlyOneExists(hasText("Toucher pour", substring = true), TIMEOUT)
+    }
+
+    @Test
     fun `le thème choisi est confié à Android, qui le retient`() {
-        compose.onNodeWithContentDescription("Réglages").performClick()
-        compose.onNode(hasText("Sombre") and isSelectable()).performClick()
+        tab("Réglages")
+        compose.onNode(hasText("Sombre") and isToggleable()).performClick()
         compose.waitUntil(TIMEOUT) { app.settings.display.theme == Theme.DARK }
         assertEquals(
             UiModeManager.MODE_NIGHT_YES,
@@ -88,10 +134,21 @@ class MainActivityTest {
     }
 
     @Test
+    fun `l'invitation à poser le widget ne revient pas après un refus`() {
+        waitForRealtime()
+        button("Plus tard").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(app.settings.widgetDeclined)
+        compose.activityRule.scenario.recreate()
+        waitForRealtime()
+        compose.onNodeWithText("Ajouter le widget").assertDoesNotExist()
+    }
+
+    @Test
     fun `activer puis couper le suivi en direct`() {
         shadowOf(app).grantPermissions(POST_NOTIFICATIONS)
-        compose.onNodeWithContentDescription("Réglages").performClick()
-        val switch = compose.onNode(hasText("Activer le suivi") and isToggleable())
+        tab("Réglages")
+        val switch = compose.onNode(hasText("Suivi en direct") and isToggleable())
         switch.performClick()
         compose.waitForIdle()
         assertTrue(app.settings.live)

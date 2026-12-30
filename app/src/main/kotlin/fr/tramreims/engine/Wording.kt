@@ -33,9 +33,15 @@ class Wording(
      *
      * [announceTheoretical] vaut faux lorsque l'en-tête annonce déjà des horaires théoriques.
      * [short] réduit la ligne à l'essentiel : faute de place pour préciser l'origine ou le jour du
-     * deuxième passage, celui-ci est omis plutôt que laissé ambigu.
+     * deuxième passage, celui-ci est omis plutôt que laissé ambigu. [all] énumère au contraire tous
+     * les passages suivants.
      */
-    fun detail(row: SummaryRow, announceTheoretical: Boolean, short: Boolean = false): String = buildList {
+    fun detail(
+        row: SummaryRow,
+        announceTheoretical: Boolean,
+        short: Boolean = false,
+        all: Boolean = false,
+    ): String = buildList {
         val firstIsLive = row.first.status == PassageStatus.REALTIME
         val announced = !firstIsLive && announceTheoretical
         val tomorrow = isTomorrow(row.first)
@@ -44,14 +50,22 @@ class Wording(
         row.second?.let { second ->
             val onlySecondIsTheoretical = firstIsLive && second.status != PassageStatus.REALTIME
             if (short && (tomorrow || announced || onlySecondIsTheoretical)) return@let
-            val template = if (onlySecondIsTheoretical) R.string.then_theoretical else R.string.then
-            add(resources.getString(template, wait(second).toString()))
+            add(following(if (all) row.following else listOf(second), announceTheoretical = firstIsLive))
         }
     }.joinToString(" · ")
 
+    /** « puis 11 min, 18 min (théorique) » : la mention, si elle est utile, suit chaque passage concerné. */
+    fun following(passages: List<Passage>, announceTheoretical: Boolean): String {
+        val waits = passages.joinToString(", ") { passage ->
+            val announced = announceTheoretical && passage.status != PassageStatus.REALTIME
+            if (announced) "${wait(passage)} (${resources.getString(R.string.theoretical)})" else wait(passage).toString()
+        }
+        return resources.getString(R.string.then, waits)
+    }
+
     /** Phrase complète pour les lecteurs d'écran. */
     fun spoken(row: SummaryRow): String {
-        val passages = listOfNotNull(row.first, row.second).joinToString(", ") { passage ->
+        val passages = (listOf(row.first) + row.following).joinToString(", ") { passage ->
             val source = if (passage.status == PassageStatus.REALTIME) R.string.realtime else R.string.theoretical_long
             "${wait(passage)} (${resources.getString(source)})"
         }

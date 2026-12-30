@@ -9,6 +9,8 @@ import android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build.VERSION.SDK_INT
+import android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM
 import fr.tramreims.data.TramState
 import fr.tramreims.live.LiveService
 import fr.tramreims.refresh.TimetableJob
@@ -58,11 +60,11 @@ class TramWidget : AppWidgetProvider() {
 
         /**
          * Montre de vrais horaires dans les sélecteurs de widgets du lanceur et de l'écran de
-         * verrouillage. Android limite ces publications : une seule suffit pour chaque version
-         * installée de l'application.
+         * verrouillage, à partir d'Android 15 ; les versions antérieures se contentent d'une image.
+         * Android limite ces publications : une seule suffit pour chaque version installée.
          */
         fun publishPreview(context: Context, state: TramState) {
-            if (state.board?.directions.isNullOrEmpty()) return
+            if (SDK_INT < VANILLA_ICE_CREAM || state.board?.directions.isNullOrEmpty()) return
             val settings = context.tramApp.settings
             val installed = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
             if (settings.previewedVersion == installed) return

@@ -207,6 +207,30 @@ class WidgetRendererTest {
         }
     }
 
+    @Test
+    fun `une destination unique occupe toute la place disponible`() {
+        fun wait(height: Float) = render(Samples.gareTgv, SizeF(360f, height)).findViewById<TextView>(R.id.wait).textSize
+        val sizes = listOf(100f, 130f, 190f, 240f).map(::wait)
+        assertEquals(sizes.sorted().distinct(), sizes)
+        assertTrue("puis 11 min, 19 min" in texts(render(Samples.gareTgv, lockScreen)))
+        // Au pôle d'échanges, une seule destination demandée : la plus proche, le bus C dans une minute.
+        assertTrue(texts(render(Samples.hub.copy(display = Display(rows = 1)), lockScreen)).containsAll(listOf("Saint-Remi", "1", "puis 13 min")))
+    }
+
+    @Test
+    fun `l'aperçu du sélecteur de widgets se dessine sans l'application`() {
+        for (night in listOf(false, true)) {
+            val configuration = Configuration(context.resources.configuration).apply {
+                uiMode = if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            }
+            val themed = context.createConfigurationContext(configuration)
+            val view = RemoteViews(context.packageName, R.layout.widget_preview).apply(themed, FrameLayout(themed))
+            layout(view, SizeF(360f, 178f))
+            assertComplete(view, "aperçu")
+            save(view, "selecteur_${if (night) "sombre" else "clair"}", night)
+        }
+    }
+
     /** Planche de contrôle visuel : build/apercus/widget_*.png */
     @Test
     fun `dessine une planche de tous les états`() {
@@ -262,19 +286,21 @@ class WidgetRendererTest {
         val themed = context.createConfigurationContext(configuration)
         val intent = PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
         val views = WidgetRenderer(themed, onOpen = intent, onRefresh = intent).render(state, Samples.now, countdown)
-        val density = context.resources.displayMetrics.density
         val parent = FrameLayout(themed)
         // Choix du gabarit par le système, comme le fait le lanceur (méthode interne d'Android).
         val chosen = RemoteViews::class.java
             .getMethod("getRemoteViewsToApply", Context::class.java, SizeF::class.java)
             .invoke(views, themed, size) as RemoteViews
-        val view = chosen.apply(themed, parent)
+        return chosen.apply(themed, parent).also { layout(it, size) }
+    }
+
+    private fun layout(view: View, size: SizeF) {
+        val density = context.resources.displayMetrics.density
         view.measure(
             MeasureSpec.makeMeasureSpec((size.width * density).toInt(), MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec((size.height * density).toInt(), MeasureSpec.EXACTLY),
         )
         view.layout(0, 0, view.measuredWidth, view.measuredHeight)
-        return view
     }
 
     private fun visible(view: View): List<View> = when {

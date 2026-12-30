@@ -1,5 +1,6 @@
 package fr.tramreims.engine
 
+import fr.tramreims.Samples
 import fr.tramreims.location.distanceMeters
 import fr.tramreims.model.Favorite
 import org.junit.Assert.assertEquals
@@ -9,9 +10,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StopSelectorTest {
-    private val danton = Favorite.DEFAULTS[0]
-    private val gare = Favorite.DEFAULTS[1]
-    private val favorites = Favorite.DEFAULTS
+    private val danton = Samples.dantonFavorite
+    private val gare = Samples.gareFavorite
+    private val favorites = Samples.favorites
 
     private fun stop(name: String, latitude: Double, longitude: Double) = Favorite(name, name, latitude, longitude)
 

@@ -17,9 +17,21 @@ class Settings(context: Context) {
     private val preferences: SharedPreferences =
         context.getSharedPreferences("reglages", Context.MODE_PRIVATE)
 
-    /** Dans l'ordre choisi à l'ajout. Une liste vide est un choix valable : les favoris de départ ne reviennent pas. */
+    init {
+        // Les versions 1.0 proposaient deux favoris d'office, enregistrés seulement une fois modifiés :
+        // une installation existante les garde, une nouvelle commence sans aucun arrêt.
+        if (preferences.getInt("version", 1) < VERSION) {
+            val inherited = preferences.all.isNotEmpty() && !preferences.contains("favoris")
+            preferences.edit {
+                if (inherited) putString("favoris", writeFavorites(FORMER_DEFAULTS))
+                putInt("version", VERSION)
+            }
+        }
+    }
+
+    /** Dans l'ordre choisi à l'ajout ; vide à la première ouverture. */
     var favorites: List<Favorite>
-        get() = preferences.getString("favoris", null)?.let(::readFavorites) ?: Favorite.DEFAULTS
+        get() = preferences.getString("favoris", null)?.let(::readFavorites).orEmpty()
         set(value) = preferences.edit { putString("favoris", writeFavorites(value)) }
 
     /** Vrai : le favori le plus proche est choisi automatiquement. Faux : le favori est imposé. */
@@ -67,6 +79,11 @@ class Settings(context: Context) {
             putString("horaires_modifies", value?.lastModified)
         }
 
+    /** Vrai si l'invitation à ajouter le widget a été refusée : elle ne revient pas. */
+    var widgetDeclined: Boolean
+        get() = preferences.getBoolean("widget_refuse", false)
+        set(value) = preferences.edit { putBoolean("widget_refuse", value) }
+
     /** Date d'installation de la version de l'application dont l'aperçu du widget a été publié. */
     var previewedVersion: Long
         get() = preferences.getLong("apercu_publie", 0)
@@ -104,4 +121,17 @@ class Settings(context: Context) {
     }
 
     private inline fun <T> JSONArray.map(read: JSONArray.(Int) -> T): List<T> = List(length()) { read(it) }
+
+    private companion object {
+        /** Format des réglages : 2 depuis que l'application ne propose plus d'arrêt d'office. */
+        const val VERSION = 2
+
+        val FORMER_DEFAULTS = listOf(
+            Favorite("208401", "Danton-Rauseo", 49.2709263, 4.0214951, lineIds = setOf("TRAM")),
+            Favorite(
+                "151784", "Gare de Champagne-Ardenne TGV", 49.2163152, 3.9963321,
+                customName = "Gare Champagne TGV", lineIds = setOf("TRAM"),
+            ),
+        )
+    }
 }

@@ -20,7 +20,6 @@ import java.io.File
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
-import java.time.InstantSource
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -35,8 +34,8 @@ import kotlinx.coroutines.withContext
 
 /** Tout ce que l'application affiche, quel que soit l'écran. */
 data class TramState(
-    val favorites: List<Favorite> = Favorite.DEFAULTS,
-    /** Favori affiché ; null seulement si l'utilisateur les a tous supprimés. */
+    val favorites: List<Favorite> = emptyList(),
+    /** Favori affiché ; null seulement si l'utilisateur n'en a aucun. */
     val favorite: Favorite? = favorites.firstOrNull(),
     val automatic: Boolean = true,
     val display: Display = Display(),
@@ -49,12 +48,18 @@ data class TramState(
     val timetableFailed: Boolean = false,
     /** Prochains passages du favori affiché ; null s'ils ne peuvent pas être calculés. */
     val board: DepartureBoard? = null,
+    /** Prochains passages des autres arrêts montrés par l'application, par identifiant ; vide pour le widget seul. */
+    val others: Map<String, DepartureBoard> = emptyMap(),
     /** Dernière fois que le temps réel affiché a été confirmé comme étant le plus récent. */
     val refreshedAt: Instant? = null,
     val refreshing: Boolean = false,
     val issue: Issue? = null,
 ) {
     val zone: ZoneId get() = timetable?.zone ?: ZoneId.of("Europe/Paris")
+
+    fun favorite(stationId: String): Favorite? = favorites.find { it.stationId == stationId }
+
+    fun boardOf(stationId: String): DepartureBoard? = if (stationId == favorite?.stationId) board else others[stationId]
 }
 
 enum class Issue {
@@ -64,7 +69,7 @@ enum class Issue {
     /** La grille enregistrée ne couvre plus la date du jour. */
     TIMETABLE_EXPIRED,
 
-    /** Tous les favoris ont été supprimés. */
+    /** Aucun favori : première ouverture, ou favoris tous supprimés. */
     NO_FAVORITE,
 
     /** L'arrêt n'existe plus dans les données du réseau. */
@@ -85,7 +90,7 @@ class TramRepository(
     private val source: TransitSource,
     private val locate: suspend () -> GeoPoint?,
     private val cacheDirectory: File,
-    private val clock: InstantSource = InstantSource.system(),
+    private val clock: () -> Instant = Instant::now,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val onState: (TramState) -> Unit = {},
 ) {
@@ -110,6 +115,12 @@ class TramRepository(
     @Volatile private var timetableFailedAt: Instant = Instant.EPOCH
     @Volatile private var lastAttempt: Instant = Instant.EPOCH
 
+    /** Vrai tant que l'application est à l'écran : elle montre tous les favoris, et non le seul arrêt du widget. */
+    @Volatile var open = false
+
+    /** Arrêt consulté dans l'application, qu'il soit favori ou non : ses passages sont calculés aussi. */
+    @Volatile var visited: String? = null
+
     private val timetable: Timetable? get() = builder?.timetable
 
     /**
@@ -124,12 +135,13 @@ class TramRepository(
         refreshLock.withLock {
             // Une actualisation concurrente a pu aboutir pendant l'attente du verrou.
             if (isRecent(maxAge)) return@withLock publish()
-            lastAttempt = clock.instant()
+            lastAttempt = clock()
             loadFromDisk()
             // L'indicateur d'activité n'apparaît que s'il est utile : geste de l'utilisateur, ou
             // données affichées trop anciennes. Les actualisations de routine restent invisibles.
-            refreshing = maxAge.isZero || feed?.isFresh(clock.instant()) != true
+            refreshing = maxAge.isZero || feed?.isFresh(clock()) != true
             publish()
+            var completed = false
             try {
                 coroutineScope {
                     val located = async { updateStop() }
@@ -143,7 +155,10 @@ class TramRepository(
                     refreshing = false
                     updateTimetable()
                 }
+                completed = true
             } finally {
+                // Interrompue en route, elle reste à faire : la prochaine demande ne doit pas attendre.
+                if (!completed) lastAttempt = Instant.EPOCH
                 refreshing = false
                 publish()
             }
@@ -152,14 +167,14 @@ class TramRepository(
 
     /** Délai avant que l'affichage ne change ou que les données ne dépassent [maxAge]. */
     fun timeToNextUpdate(maxAge: Duration): Duration {
-        val now = clock.instant()
+        val now = clock()
         val change = _state.value.board?.summary()?.nextChangeAfter(now)
         val next = minOf(change ?: Instant.MAX, lastAttempt + maxAge)
         return Duration.between(now, next).coerceIn(MIN_PAUSE, maxOf(maxAge, MIN_PAUSE))
     }
 
     private fun isRecent(maxAge: Duration): Boolean {
-        val age = Duration.between(lastAttempt, clock.instant())
+        val age = Duration.between(lastAttempt, clock())
         return !age.isNegative && age < maxAge
     }
 
@@ -176,13 +191,17 @@ class TramRepository(
         renderNearest()
     }
 
-    /** Ajoute un favori, ou remplace celui qui concerne le même arrêt. */
-    suspend fun save(favorite: Favorite) {
+    /** Ajoute un favori, à la fin ou à la place [index], ou remplace celui qui concerne le même arrêt. */
+    suspend fun save(favorite: Favorite, index: Int? = null) {
+        var added = false
         editFavorites { favorites ->
-            val index = favorites.indexOfFirst { it.stationId == favorite.stationId }
-            if (index < 0) favorites + favorite else favorites.toMutableList().also { it[index] = favorite }
+            val existing = favorites.indexOfFirst { it.stationId == favorite.stationId }
+            added = existing < 0
+            favorites.toMutableList().also {
+                if (added) it.add(minOf(index ?: it.size, it.size), favorite) else it[existing] = favorite
+            }
         }
-        renderNearest()
+        if (added) renderNearest() else render()
     }
 
     suspend fun delete(favorite: Favorite) {
@@ -245,15 +264,15 @@ class TramRepository(
                         settings.timetableValidators = validators
                     }
                 }
-                settings.timetableCheckedAt = clock.instant()
+                settings.timetableCheckedAt = clock()
                 true
             } catch (e: IOException) {
                 Log.w(TAG, "Horaires théoriques inaccessibles : ${e.message}")
-                timetableFailedAt = clock.instant()
+                timetableFailedAt = clock()
                 false
             } catch (e: GtfsFormatException) {
                 Log.w(TAG, "Horaires théoriques illisibles : ${e.message}")
-                timetableFailedAt = clock.instant()
+                timetableFailedAt = clock()
                 false
             } finally {
                 archive.delete()
@@ -271,15 +290,15 @@ class TramRepository(
     private fun timetableLooksOutdated(): Boolean {
         val timetable = timetable ?: return false
         val checkedAt = settings.timetableCheckedAt ?: return true
-        if (Duration.between(checkedAt, clock.instant()) > UNCHECKED_LIMIT) return true
-        val trips = feed?.takeIf { it.isFresh(clock.instant()) }?.trips.orEmpty()
+        if (Duration.between(checkedAt, clock()) > UNCHECKED_LIMIT) return true
+        val trips = feed?.takeIf { it.isFresh(clock()) }?.trips.orEmpty()
         return trips.count { !timetable.hasTrip(it.tripId) } > trips.size / 2
     }
 
     /** Une grille périmée côté serveur n'est redemandée que de temps en temps. */
     private fun mayCheckTimetable(): Boolean {
         if (timetable == null) return true
-        val now = clock.instant()
+        val now = clock()
         val checkedAt = settings.timetableCheckedAt ?: Instant.EPOCH
         return now > checkedAt + RECHECK_PAUSE && now > timetableFailedAt + FAILURE_PAUSE
     }
@@ -299,8 +318,8 @@ class TramRepository(
                     feedValidators = download.validators
                     realtimeCache.writeBytes(download.bytes)
                 }
-                refreshedAt = clock.instant()
-                feed?.isFresh(clock.instant()) != true
+                refreshedAt = clock()
+                feed?.isFresh(clock()) != true
             } catch (e: IOException) {
                 Log.w(TAG, "Temps réel inaccessible : ${e.message}")
                 true
@@ -348,23 +367,23 @@ class TramRepository(
         }
     }
 
-    private fun today() = clock.instant().atZone(timetable?.zone ?: _state.value.zone).toLocalDate()
+    private fun today() = clock().atZone(timetable?.zone ?: _state.value.zone).toLocalDate()
 
     /** Un seul calcul à la fois : le dernier état publié est toujours le plus récent. */
     @Synchronized
     private fun publish() {
-        val now = clock.instant()
+        val now = clock()
         val builder = builder
         val timetable = builder?.timetable
         val favorite = settings.displayed
-        val station = favorite?.let { timetable?.station(it.stationId) }
-        val board = station?.let {
-            // Si aucune des lignes choisies ne dessert plus l'arrêt, mieux vaut les montrer toutes.
-            val shows = if (station.directions.any(favorite::shows)) favorite::shows else { _ -> true }
-            builder?.build(station, now, feed, shows)
+        val favorites = settings.favorites
+        val board = favorite?.let { builder?.board(it.stationId, it, now) }
+        val shown = if (open) favorites.map { it.stationId } + listOfNotNull(visited) else emptyList()
+        val others = (shown - favorite?.stationId).filterNotNull().distinct().mapNotNull { id ->
+            builder?.board(id, favorites.find { it.stationId == id }, now)?.let { id to it }
         }
         val state = TramState(
-            favorites = settings.favorites,
+            favorites = favorites,
             favorite = favorite,
             automatic = settings.automatic,
             display = settings.display,
@@ -373,19 +392,28 @@ class TramRepository(
             updatingTimetable = updatingTimetable,
             timetableFailed = timetableFailedAt > (settings.timetableCheckedAt ?: Instant.EPOCH),
             board = board,
+            others = others.toMap(),
             refreshedAt = refreshedAt,
             refreshing = refreshing,
             issue = when {
                 favorite == null -> Issue.NO_FAVORITE
                 timetable == null -> Issue.NO_TIMETABLE
                 !timetable.covers(today()) -> Issue.TIMETABLE_EXPIRED
-                station == null -> Issue.STOP_REMOVED
-                realtimeFailed && board?.realtimeAvailable == false -> Issue.REALTIME_UNAVAILABLE
+                board == null -> Issue.STOP_REMOVED
+                realtimeFailed && !board.realtimeAvailable -> Issue.REALTIME_UNAVAILABLE
                 else -> null
             },
         )
         _state.value = state
         onState(state)
+    }
+
+    /** Passages d'un arrêt, réduits aux choix du favori s'il en est un ; null si l'arrêt n'existe plus. */
+    private fun DepartureBoardBuilder.board(stationId: String, favorite: Favorite?, now: Instant): DepartureBoard? {
+        val station = timetable.station(stationId) ?: return null
+        // Si aucune des lignes choisies ne dessert plus l'arrêt, mieux vaut les montrer toutes.
+        val chosen = favorite?.takeIf { station.directions.any(it::shows) }
+        return build(station, now, feed) { chosen == null || chosen.shows(it) }
     }
 
     private companion object {

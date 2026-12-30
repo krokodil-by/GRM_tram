@@ -1,5 +1,6 @@
 package fr.tramreims.live
 
+import android.annotation.SuppressLint
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -8,6 +9,8 @@ import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.util.Log
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import fr.tramreims.tramApp
 import java.time.Duration
 import java.time.Instant
@@ -79,11 +82,11 @@ class LiveService : Service() {
         return try {
             try {
                 val type = if (followsPosition) SPECIAL_USE or LOCATION else SPECIAL_USE
-                startForeground(LiveNotification.ID, content, type)
+                ServiceCompat.startForeground(this, LiveNotification.ID, content, type)
             } catch (_: SecurityException) {
                 // Après un redémarrage, la position est réservée aux applications autorisées en
                 // permanence ; le suivi continue avec le dernier arrêt connu.
-                startForeground(LiveNotification.ID, content, SPECIAL_USE)
+                ServiceCompat.startForeground(this, LiveNotification.ID, content, SPECIAL_USE)
             }
             true
         } catch (e: IllegalStateException) {
@@ -100,7 +103,7 @@ class LiveService : Service() {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
         }
-        registerReceiver(screenReceiver, events, RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this, screenReceiver, events, ContextCompat.RECEIVER_NOT_EXPORTED)
         tracking = scope.launch {
             app.repository.state.collect { notification.show(currentContent()) }
         }
@@ -136,6 +139,7 @@ class LiveService : Service() {
         if (!app.settings.live && manualRefresh?.isActive != true) stopSelf()
     }
 
+    @SuppressLint("InlinedApi") // ServiceCompat écarte les types que le téléphone ne connaît pas.
     companion object {
         private const val TAG = "TramReims"
         private const val ACTION_REFRESH = "fr.tramreims.ACTUALISER"

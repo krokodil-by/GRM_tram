@@ -3,24 +3,27 @@
     <style name="Theme.TramReims" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
+        <!-- Même fond que les écrans, dès l'ouverture. -->
+        <item name="android:windowBackground">@color/surface_container</item>
+        <item name="android:windowSplashScreenBackground">@color/surface_container</item>
     </style>
 
     <!-- Le widget hérite des polices du téléphone (Google Sans sur Pixel). -->
     <style name="Widget.Tram.Title" parent="@android:style/TextAppearance.DeviceDefault.Medium">
-        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textColor">@color/on_surface</item>
         <item name="android:textFontWeight">600</item>
     </style>
     <style name="Widget.Tram.Body" parent="@android:style/TextAppearance.DeviceDefault">
-        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textColor">@color/on_surface</item>
         <item name="android:textFontWeight">500</item>
     </style>
     <style name="Widget.Tram.Detail" parent="@android:style/TextAppearance.DeviceDefault.Small">
-        <item name="android:textColor">@color/widget_text_secondary</item>
+        <item name="android:textColor">@color/on_surface_variant</item>
         <item name="android:textFontWeight">400</item>
         <item name="android:fontFeatureSettings">tnum</item>
     </style>
     <style name="Widget.Tram.Wait" parent="@android:style/TextAppearance.DeviceDefault.Large">
-        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textColor">@color/on_surface</item>
         <item name="android:textFontWeight">700</item>
         <item name="android:fontFeatureSettings">tnum</item>
     </style>

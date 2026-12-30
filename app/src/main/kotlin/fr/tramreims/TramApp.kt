@@ -34,7 +34,7 @@ open class TramApp : Application() {
             settings = settings,
             store = TimetableStore(filesDir),
             source = source,
-            locate = location::read,
+            locate = { location.read() },
             cacheDirectory = cacheDir,
             onState = { TramWidget.draw(this, it) },
         )
