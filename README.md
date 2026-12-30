@@ -43,8 +43,13 @@ Sur Pixel, les widgets de l'écran de verrouillage sont désactivés par défaut
    tactile → Écran de verrouillage.
 2. Verrouiller le téléphone et balayer l'écran de verrouillage **vers la gauche**.
 3. Toucher **Ajouter des widgets** ou, si la page en contient déjà, appuyer longuement et choisir
-   **Personnaliser les widgets**, puis **Ajouter un widget**. Choisir **Passages Reims**.
-4. Redimensionner le widget en hauteur si besoin, puis valider.
+   **Personnaliser les widgets**, puis **Ajouter un widget**.
+4. Dans l'onglet **Parcourir**, choisir **Passages Reims**, puis toucher **Ajouter**.
+5. Redimensionner le widget en hauteur si besoin, puis toucher **OK**.
+
+<p>
+  <img src="docs/verrouillage.png" width="300" alt="Page de widgets de l'écran de verrouillage : Danton-Rauseo, trois destinations de tram en temps réel">
+</p>
 
 Android ne permet pas de poser un widget sur la page principale de l'écran de verrouillage, à côté
 de l'horloge : il occupe la page voisine. Pour voir les passages sans aucun geste, activer le
@@ -230,6 +235,12 @@ notification.
 `RealDataTest` compare l'application à un calcul indépendant sur un
 [extrait de données réelles](app/src/test/resources/donnees_reelles/LISEZMOI.md). Les aperçus du
 widget et des écrans sont enregistrés dans `app/build/apercus/`.
+
+L'APK a aussi été essayé sur un téléphone Android 17 émulé, avec les données réelles : installation,
+mise à jour et redémarrage sans perte des réglages, widget sur l'écran d'accueil et sur l'écran de
+verrouillage, actualisation automatique, bouton **Actualiser** sans déverrouiller, suivi en direct et
+son arrêt. L'émulateur désactive d'origine la page de widgets de l'écran de verrouillage : elle a été
+activée pour l'essai. Rien n'a encore été vérifié sur un vrai Pixel.
 
 ## Limites
 
