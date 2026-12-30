@@ -141,6 +141,8 @@ class MainActivity : ComponentActivity(), MainActions {
         startActivity(Intent(ACTION_LOCK_SCREEN_SETTINGS))
     } catch (_: ActivityNotFoundException) {
         startActivity(Intent(ACTION_SETTINGS))
+    } catch (_: SecurityException) {
+        startActivity(Intent(ACTION_SETTINGS))
     }
 
     private fun openAppSettings() =

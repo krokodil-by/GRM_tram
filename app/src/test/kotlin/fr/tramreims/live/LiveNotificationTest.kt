@@ -5,8 +5,10 @@ import android.app.Notification
 import android.app.Notification.Metric
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import fr.tramreims.R
 import fr.tramreims.Samples
 import fr.tramreims.data.TramState
+import fr.tramreims.model.Mode
 import java.time.Duration
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
@@ -57,6 +59,14 @@ class LiveNotificationTest {
             listOf("TRAM Neufchâtel", "TRAM Gare Champ. TGV", "C St-Remi"),
             content(Samples.hub).metrics.map { it.label },
         )
+    }
+
+    @Test
+    fun `l'icône est celle du mode affiché`() {
+        val board = Samples.hub.board!!
+        val buses = board.copy(directions = board.directions.filter { it.direction.line.mode == Mode.BUS })
+        assertEquals(R.drawable.ic_tram, content(Samples.danton).icon)
+        assertEquals(R.drawable.ic_bus, content(Samples.hub.copy(board = buses)).icon)
     }
 
     @Test

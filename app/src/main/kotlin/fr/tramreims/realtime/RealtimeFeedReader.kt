@@ -12,7 +12,6 @@ import java.time.format.DateTimeFormatter
 object RealtimeFeedReader {
 
     @Throws(MalformedFeedException::class)
-
     fun read(bytes: ByteArray): RealtimeFeed {
         var timestamp: Instant? = null
         val trips = ArrayList<TripUpdate>()

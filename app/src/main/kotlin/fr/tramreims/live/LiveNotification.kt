@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import androidx.annotation.DrawableRes
 import fr.tramreims.R
 import fr.tramreims.data.TramState
 import fr.tramreims.engine.WaitTime
@@ -16,9 +17,11 @@ import fr.tramreims.engine.soonest
 import fr.tramreims.engine.summary
 import fr.tramreims.gtfs.Names
 import fr.tramreims.model.Direction
+import fr.tramreims.model.Mode
 import fr.tramreims.model.Passage
 import fr.tramreims.model.PassageStatus
 import fr.tramreims.ui.MainActivity
+import fr.tramreims.widget.icon
 import java.time.Duration
 import java.time.Instant
 
@@ -47,6 +50,7 @@ class LiveNotification(private val context: Context) {
 
     /** Contenu affiché, comparable pour ne republier la notification que si elle change. */
     data class Content(
+        @param:DrawableRes val icon: Int,
         val title: String,
         val source: String?,
         val message: String?,
@@ -76,6 +80,7 @@ class LiveNotification(private val context: Context) {
                     rows.soonest(MAX_METRICS).map { label(it.direction) to it.first }
                 }
                 return Content(
+                    icon = (rows.firstOrNull()?.direction?.line?.mode ?: Mode.TRAM).icon,
                     title = state.favorite?.name ?: context.getString(R.string.app_name),
                     source = when {
                         board == null -> null
@@ -114,7 +119,7 @@ class LiveNotification(private val context: Context) {
     fun build(content: Content): Notification {
         shown = content
         val builder = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_bus)
+            .setSmallIcon(content.icon)
             .setContentTitle(content.title)
             .setContentText(content.message)
             .setSubText(content.source)
