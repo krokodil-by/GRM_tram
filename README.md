@@ -1,78 +1,81 @@
 # Passages Reims
 
-Prochains trams et bus du réseau Grand Reims Mobilités dans un widget Android natif, lisible sur
-l'écran de verrouillage d'un Pixel sous Android 17, sans déverrouiller le téléphone.
+<img src="fastlane/metadata/android/fr-FR/images/featureGraphic.png" alt="Passages Reims : trams et bus de Reims, en temps réel">
 
-<p>
-  <img src="docs/widget_tram.png" width="380" alt="Widget sombre : Danton-Rauseo, deux destinations de tram en temps réel">
-  <img src="docs/widget_tram_bus.png" width="380" alt="Widget clair : Opéra, deux trams et deux bus aux couleurs de leurs lignes">
-</p>
-<p>
-  <img src="docs/widget_theorique.png" width="380" alt="Widget : horaires théoriques, temps réel indisponible">
-  <img src="docs/widget_compact.png" width="380" alt="Widget compact, deux destinations côte à côte">
-</p>
+Les prochains trams et bus du Grand Reims dans une application Android et un widget, lisible sur
+l'écran de verrouillage des téléphones qui l'acceptent. En français et en anglais.
 
-- **Tout le réseau** : tramway et bus, lignes et arrêts lus dans les données officielles. Aucun arrêt
-  n'est figé dans le code.
-- **Des favoris libres** : recherche par nom, choix des lignes et des destinations, renommage. Deux
-  favoris sont proposés au départ ; ils se modifient et se suppriment comme les autres.
-- **Un seul arrêt affiché**, le favori le plus proche du téléphone, ou celui choisi à la main.
+- **Tout le réseau** : tramway et bus, lignes et arrêts lus dans les données officielles.
+- **L'arrêt qu'il faut** : le favori le plus proche s'affiche tout seul, ou celui choisi à la main.
+- **Des favoris sur mesure** : lignes, destinations et nom au choix.
 - **Temps réel et théorique jamais confondus** : le temps réel est en couleur avec un symbole
   d'ondes ; le théorique est neutre et porte la mention « théorique ».
-- Ni compte, ni publicité, ni serveur intermédiaire. La position ne quitte pas le téléphone.
+- **Ni compte, ni publicité, ni mesure d'audience, ni serveur intermédiaire.** La position ne quitte
+  pas le téléphone.
+
+<p>
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/1.png" width="200" alt="Passages à l'arrêt Opéra">
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/3.png" width="200" alt="Détail d'une ligne : temps réel et horaires théoriques">
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/4.png" width="200" alt="Arrêts alentour et lignes qui les desservent">
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/5.png" width="200" alt="Choix des lignes et destinations d'un favori">
+</p>
+
+Application indépendante, sans lien avec Grand Reims Mobilités, la Communauté urbaine du Grand Reims
+ni leur exploitant.
 
 ## Installer
 
-1. Copier `dist/passages-reims.apk` sur le téléphone et l'ouvrir.
+Il faut Android 12 ou une version suivante.
+
+1. Télécharger [`dist/passages-reims.apk`](dist/passages-reims.apk) sur le téléphone et l'ouvrir.
 2. Android demande d'autoriser l'installation depuis l'application utilisée (Fichiers, Chrome…) :
    accepter, puis revenir en arrière.
-3. Ouvrir **Passages Reims** une première fois avec une connexion Internet : les horaires de tout le
-   réseau (environ 4 Mo) sont téléchargés et enregistrés.
-4. Toucher **Autoriser la position** : la position approximative suffit pour des favoris éloignés de
-   plusieurs kilomètres.
+3. Ouvrir **Passages Reims** avec une connexion Internet : les horaires de tout le réseau (environ
+   4 Mo) sont téléchargés et enregistrés.
+4. Choisir un premier arrêt, par son nom ou parmi les **arrêts autour de moi**.
 
-Android 17 est nécessaire (`minSdk 37`). L'installation d'applications hors Play Store est bloquée
-si la « Protection avancée » d'Android est activée.
+L'installation d'applications hors Play Store est bloquée si la « Protection avancée » d'Android est
+activée. À partir de 2027, Android étend aussi à tous les pays la
+[vérification des développeurs](docs/publication.md#diffuser-lapk-hors-de-google-play).
 
-## Ajouter le widget à l'écran de verrouillage
+## Ajouter le widget
 
-Sur Pixel, les widgets de l'écran de verrouillage sont désactivés par défaut.
+**Écran d'accueil** : dans les réglages de l'application, ouvrir **Widget** puis toucher **Ajouter à
+l'écran d'accueil**.
 
-1. Dans l'application, ouvrir les réglages (roue dentée) et toucher **Ouvrir ces réglages**, puis
-   activer **Widgets sur l'écran de verrouillage**. Le chemin complet : Paramètres → Écran et
-   tactile → Écran de verrouillage.
+**Écran de verrouillage** : l'application indique la marche à suivre sur la même page. Sur Pixel, ces
+widgets sont désactivés d'origine.
+
+1. Toucher **Ouvrir ces réglages** et activer **Widgets sur l'écran de verrouillage**.
 2. Verrouiller le téléphone et balayer l'écran de verrouillage **vers la gauche**.
 3. Toucher **Ajouter des widgets** ou, si la page en contient déjà, appuyer longuement et choisir
    **Personnaliser les widgets**, puis **Ajouter un widget**.
-4. Dans l'onglet **Parcourir**, choisir **Passages Reims**, puis toucher **Ajouter**.
-5. Redimensionner le widget en hauteur si besoin, puis toucher **OK**.
+4. Dans l'onglet **Parcourir**, choisir **Passages Reims**, toucher **Ajouter**, puis **OK**.
+
+Sur les autres marques, tout dépend du constructeur : Android ne permet pas à une application de
+savoir si le téléphone accepte les widgets sur l'écran de verrouillage.
+
+Android ne permet pas non plus de poser un widget à côté de l'horloge : il occupe la page voisine.
+Pour voir les passages sans aucun geste, sur tous les téléphones, activer le **suivi en direct**, qui
+les affiche dans une notification.
 
 <p>
-  <img src="docs/verrouillage.png" width="300" alt="Page de widgets de l'écran de verrouillage : Danton-Rauseo, trois destinations de tram en temps réel">
+  <img src="docs/widget_reseau.png" width="380" alt="Widget clair : Opéra, deux trams et deux bus aux couleurs de leurs lignes">
+  <img src="docs/widget_tram.png" width="380" alt="Widget sombre : Opéra, trois destinations de tram en temps réel">
+  <img src="docs/widget_une.png" width="380" alt="Widget : une seule destination, affichée en grand">
+  <img src="docs/widget_theorique.png" width="380" alt="Widget : horaires théoriques, temps réel indisponible">
 </p>
-
-Android ne permet pas de poser un widget sur la page principale de l'écran de verrouillage, à côté
-de l'horloge : il occupe la page voisine. Pour voir les passages sans aucun geste, activer le
-**suivi en direct**, qui les affiche dans une notification.
-
-Pour l'écran d'accueil, le bouton **Ajouter à l'écran d'accueil** des réglages suffit.
 
 ## Personnaliser
 
-<p>
-  <img src="docs/app_accueil.png" width="250" alt="Accueil : passages détaillés, choix du favori, retards et suppressions">
-  <img src="docs/app_recherche.png" width="250" alt="Recherche d'un arrêt et lignes qui le desservent">
-  <img src="docs/app_favori.png" width="250" alt="Favori : nom, lignes et destinations affichées">
-</p>
-
 | Réglage | Où |
 | --- | --- |
-| Arrêt automatique ou imposé | accueil : **Auto**, ou l'un des favoris |
-| Ajouter un arrêt | accueil ou réglages : **Ajouter un arrêt** |
-| Lignes, destinations et nom d'un favori ; suppression | accueil : **Modifier ce favori**, ou réglages : toucher le favori |
-| Nombre de destinations dans le widget | réglages : **Passages affichés** |
-| Deuxième passage (« puis 11 min ») | réglages : **Passage suivant** |
-| Thème clair, sombre ou automatique | réglages : **Thème** |
+| Arrêt automatique ou épinglé | **Passages** : toucher **Arrêt le plus proche** |
+| Ajouter ou retirer un favori | **Arrêts** : toucher l'étoile |
+| Lignes, destinations et nom d'un favori | ouvrir l'arrêt, puis **Personnaliser** |
+| Nombre de destinations et passage suivant dans le widget | **Réglages** : **Widget** |
+| Thème clair, sombre ou automatique | **Réglages** |
+| Langue | réglages d'Android, langue de l'application |
 
 Tout est enregistré sur le téléphone et conservé après une mise à jour ou un redémarrage. Une ligne
 ou une destination que le réseau ajoute à un arrêt apparaît d'elle-même, sauf si des lignes précises
@@ -144,7 +147,7 @@ propose la position exacte quand des favoris sont à moins de trois kilomètres 
 | Internet, état du réseau | télécharger les horaires | oui (accordée d'office) |
 | Position approximative | choisir le favori le plus proche | non : l'arrêt peut être imposé |
 | Position exacte | départager des favoris voisins | non |
-| Position en permanence | changer d'arrêt tout seul, écran verrouillé et sans suivi en direct | non |
+| Position en permanence | changer d'arrêt tout seul, écran verrouillé et sans suivi en direct | non ; absente de la version Google Play |
 | Notifications | afficher la notification du suivi en direct | non |
 | Service de premier plan | bouton « Actualiser » du widget et suivi en direct | accordée d'office |
 | Démarrage du téléphone | relancer le suivi en direct s'il était activé | accordée d'office |
@@ -155,14 +158,16 @@ accessible. Le suivi en direct y a accès aussi, sauf juste après un redémarra
 
 ## Vie privée
 
-- La position sert uniquement à comparer les distances aux favoris, sur le téléphone. Elle n'est ni
-  enregistrée ni transmise.
+- La position sert uniquement à choisir l'arrêt, sur le téléphone. Elle n'est ni enregistrée ni
+  transmise.
 - L'application ne contacte que deux adresses, celles des horaires, sans identifiant ni cookie. Elle
   télécharge toujours le réseau entier : rien n'indique quels arrêts sont suivis.
 - Les favoris restent sur le téléphone, hors de la sauvegarde Google.
 - Sur l'écran de verrouillage, le widget est lisible par toute personne qui tient le téléphone, nom
   du favori compris.
 - Aucun outil de mesure d'audience ni bibliothèque publicitaire.
+
+[Politique de confidentialité](docs/confidentialite.md), la même que dans l'application.
 
 ## Données
 
@@ -173,7 +178,6 @@ accessible. Le suivi en direct y a accès aussi, sauf juste après un redémarra
 
 Les deux sont publiées par la Communauté urbaine du Grand Reims, sous licence ouverte Etalab :
 [Offre de transport du réseau Grand Reims Mobilités](https://transport.data.gouv.fr/datasets/offre-de-transport-du-reseau-grand-reims-mobilites-communaute-urbaine-du-grand-reims).
-Application personnelle, sans lien avec l'exploitant.
 
 Les derniers horaires valides sont gardés sur le téléphone (environ 7 Mo) : sans réseau, le widget
 continue avec la grille théorique. Un arrêt renommé ou déplacé dans les données est suivi
@@ -187,7 +191,9 @@ Il faut un JDK 21 et le SDK Android 37.2.
 ./gradlew :app:assembleRelease
 ```
 
-L'APK se trouve ensuite dans `app/build/outputs/apk/release/`.
+L'APK se trouve ensuite dans `app/build/outputs/apk/release/`. Pour Google Play, `:app:bundlePlay`
+prépare la même application sans la position en permanence : voir le
+[guide de publication](docs/publication.md).
 
 Android n'accepte une mise à jour que si elle est signée avec la même clé que la version installée.
 La clé n'est pas dans le dépôt. Pour signer, placer à la racine le fichier de clé et un fichier
@@ -220,6 +226,8 @@ mise à jour.
 | `location` | position, lue seulement au moment d'actualiser |
 | `ui` | écrans de l'application (Compose) |
 
+Les textes sont en anglais dans `res/values` et en français dans `res/values-fr`.
+
 ## Tests
 
 ```bash
@@ -229,8 +237,8 @@ mise à jour.
 Les tests s'exécutent sans téléphone. Ils couvrent la lecture des données, la fusion du temps réel et
 de la grille (retards, suppressions, arrêts omis, flux interrompu, passage à minuit, changement
 d'heure), le choix de l'arrêt, les pannes de réseau, la localisation refusée ou désactivée, les
-préférences, le widget et les écrans dans de nombreuses tailles et avec de grands caractères, et la
-notification.
+préférences, le widget et les écrans dans de nombreuses tailles, avec de grands caractères et dans les
+deux langues, et la notification. Certains s'exécutent aussi sur Android 12 et 14.
 
 `RealDataTest` compare l'application à un calcul indépendant sur un
 [extrait de données réelles](app/src/test/resources/donnees_reelles/LISEZMOI.md). Les aperçus du
@@ -259,6 +267,6 @@ activée pour l'essai. Rien n'a encore été vérifié sur un vrai Pixel.
   une application en sommeil et lui retire ses autorisations. Un appui sur le widget suffit à
   l'éviter. L'option **Gérer l'appli si inutilisée**, dans les infos de l'application, désactive ce
   comportement.
-- **Vérification des développeurs** : Google prévoit d'exiger à partir de 2027 que les applications
-  installées hors Play Store proviennent d'un développeur vérifié. Une procédure est prévue pour
-  s'en passer sur son propre téléphone ; ses modalités peuvent encore changer.
+- **Installation hors Play Store** : à partir de janvier 2027, Android étend progressivement à tous
+  les pays la [vérification des développeurs](docs/publication.md#diffuser-lapk-hors-de-google-play).
+  Un APK non enregistré ne s'installera et ne se mettra plus à jour qu'après une procédure avancée.

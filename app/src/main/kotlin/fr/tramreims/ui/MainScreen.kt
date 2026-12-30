@@ -48,6 +48,7 @@ sealed interface Screen : Serializable {
     data class Edit(val stationId: String) : Screen
     data object Widget : Screen
     data object About : Screen
+    data object Privacy : Screen
     data object Licenses : Screen
 }
 
@@ -158,6 +159,7 @@ fun MainScreen(state: TramState, phone: PhoneState, actions: MainActions) {
                     }
                     Screen.Widget -> WidgetScreen(state, phone, actions, ::back)
                     Screen.About -> AboutScreen(actions, ::back, ::open)
+                    Screen.Privacy -> PrivacyScreen(::back)
                     Screen.Licenses -> LicensesScreen(::back)
                 }
             }

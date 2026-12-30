@@ -1,0 +1,5 @@
+• New interface: departures, stops and settings in three tabs
+• Stops around you
+• Redesigned, easier-to-read widget
+• Android 12 and later
+• In English and French

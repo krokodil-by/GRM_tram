@@ -1,0 +1,24 @@
+Les prochains trams et bus du Grand Reims, en grand, sans chercher.
+
+• Tout le réseau : 28 lignes et 391 arrêts, tramway et bus.
+• L'arrêt favori le plus proche s'affiche tout seul ; il peut aussi être choisi à la main.
+• Un widget pour l'écran d'accueil et, sur les téléphones qui l'acceptent, pour l'écran de verrouillage.
+• Un suivi en direct facultatif, qui garde les passages à jour téléphone verrouillé.
+• Lignes et destinations au choix pour chaque favori.
+• Les arrêts autour de soi, avec les lignes qui les desservent.
+• Retards, avances et suppressions signalés.
+
+TEMPS RÉEL OU THÉORIQUE : TOUJOURS CLAIR
+Un passage suivi en temps réel est en couleur, avec un symbole d'ondes. Un horaire de la grille est neutre et porte la mention « théorique ». Sans réseau, la grille enregistrée continue de s'afficher.
+
+RESPECT DE LA VIE PRIVÉE
+Ni compte, ni publicité, ni mesure d'audience. La position est facultative, traitée sur le téléphone, jamais envoyée ni enregistrée.
+
+SOBRE ET LISIBLE
+Couleurs du téléphone, thème clair ou sombre, grands caractères et lecteurs d'écran pris en charge. En français et en anglais.
+
+SOURCE DES DONNÉES
+Horaires et temps réel publiés par la Communauté urbaine du Grand Reims sous Licence Ouverte (Etalab) :
+https://transport.data.gouv.fr/datasets/offre-de-transport-du-reseau-grand-reims-mobilites-communaute-urbaine-du-grand-reims
+
+Application indépendante, sans lien avec Grand Reims Mobilités, la Communauté urbaine du Grand Reims ni leur exploitant. Elle ne représente aucun organisme public. Les heures en temps réel sont celles que l'exploitant publie ; elles peuvent changer.

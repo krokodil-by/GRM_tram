@@ -1,0 +1,19 @@
+# En bref
+Passages Reims ne collecte, ne transmet et ne vend aucune donnée personnelle. L'application fonctionne sans compte, sans publicité, sans mesure d'audience et sans serveur qui lui soit propre.
+
+# Position
+Facultative, elle sert uniquement à choisir l'arrêt favori le plus proche et à trouver les arrêts alentour. Elle est lue quand les passages s'actualisent (application ouverte, widget ou suivi en direct) et quand les arrêts alentour sont demandés.
+Elle est traitée sur le téléphone, puis oubliée : elle n'est ni enregistrée, ni envoyée, ni partagée. Seul l'arrêt affiché est retenu. L'autorisation se retire à tout moment dans les réglages d'Android.
+
+# Favoris et réglages
+Ils sont enregistrés sur le téléphone et ne figurent pas dans la sauvegarde Google. Ils sont supprimés avec l'application, ou en effaçant ses données.
+
+# Connexions
+L'application télécharge les horaires auprès de deux serveurs publics : api.grandest2.cityway.fr pour la grille et proxy.transport.data.gouv.fr pour le temps réel. Elle ne leur envoie ni identifiant, ni arrêt, ni position. Comme tout site web, ces serveurs voient l'adresse IP de la connexion et la traitent selon leurs propres règles.
+
+# Écran de verrouillage
+Le widget et la notification du suivi en direct sont lisibles sans déverrouiller le téléphone, nom du favori compris. Retirer le widget ou désactiver le suivi suffit à tout masquer.
+
+# Contact et évolutions
+Pour toute question, une adresse de contact figure sur la fiche de l'application. Toute modification de cette politique accompagnera une nouvelle version de l'application.
+En vigueur depuis le 30 décembre 2026, version 2.0.0.

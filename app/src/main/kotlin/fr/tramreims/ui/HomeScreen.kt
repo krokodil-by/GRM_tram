@@ -150,7 +150,7 @@ fun StopChooser(state: TramState, access: Access, actions: MainActions) {
                 },
                 leadingIcon = { Icon(painterResource(icon), null) },
                 trailingIcon = if (selected) {
-                    { Icon(painterResource(R.drawable.ic_check), stringResource(R.string.selected)) }
+                    { Icon(painterResource(R.drawable.ic_check), stringResource(R.string.spoken_selected)) }
                 } else {
                     null
                 },

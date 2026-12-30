@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!-- « many » ne sert qu'à partir d'un million. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingQuantity">
     <!-- Nom et widget -->
     <string name="widget_description">Prochains trams et bus à l\'arrêt favori le plus proche</string>
     <string name="refresh">Actualiser</string>
@@ -17,6 +18,7 @@
     <string name="tomorrow">demain</string>
     <string name="next">puis</string>
     <string name="then">puis %1$s</string>
+    <string name="then_theoretical">puis %1$s (théoriques)</string>
     <string name="on_time">à l\'heure</string>
     <string name="late">retard de %1$d min</string>
     <string name="early">avance de %1$d min</string>
@@ -36,7 +38,7 @@
     <string name="spoken_updated">Temps réel actualisé à %1$s</string>
     <string name="detailed">Développé</string>
     <string name="folded">Réduit</string>
-    <string name="selected">Sélectionné</string>
+    <string name="spoken_selected">Sélectionné</string>
 
     <!-- Navigation -->
     <string name="back">Retour</string>
@@ -63,7 +65,7 @@
     <string name="search_clear">Effacer</string>
     <string name="search_empty">Aucun arrêt ne correspond.</string>
     <plurals name="stops_all">
-        <item quantity="one">Le seul arrêt</item>
+        <item quantity="one">%d arrêt</item>
         <item quantity="other">Les %d arrêts</item>
     </plurals>
     <string name="around">Arrêts autour de moi</string>
@@ -144,6 +146,8 @@
     <string name="location_background_allow">Autoriser en permanence</string>
     <string name="location_background_text">Android ne donne pas la position à une application en arrière-plan. Téléphone verrouillé, l\'arrêt ne change donc qu\'après un appui sur « Actualiser », sauf avec « Toujours autoriser » ou le suivi en direct.</string>
     <string name="location_background_live">Le suivi en direct a déjà accès à la position. Après un redémarrage du téléphone, il faut toutefois toucher une fois « Actualiser », sauf avec « Toujours autoriser ».</string>
+    <string name="location_locked">Téléphone verrouillé</string>
+    <string name="location_locked_text">Android ne donne pas la position à une application en arrière-plan : l\'arrêt affiché ne change qu\'après un appui sur « Actualiser », ou de lui-même avec le suivi en direct.</string>
 
     <!-- Données -->
     <string name="data_title">Horaires</string>
@@ -167,8 +171,8 @@
     <string name="about_version">Version %1$s</string>
     <string name="about_independent">Application indépendante</string>
     <string name="about_independent_text">Sans lien avec Grand Reims Mobilités, la Communauté urbaine du Grand Reims ni leur exploitant. Elle ne représente aucun organisme public.</string>
-    <string name="about_privacy">Vie privée</string>
-    <string name="about_privacy_text">Ni compte, ni publicité, ni suivi. La position, les favoris et les réglages restent sur le téléphone. L\'application ne contacte que les deux serveurs publics qui fournissent les horaires ; comme tout site web, ils voient l\'adresse IP de la connexion.</string>
+    <string name="privacy">Politique de confidentialité</string>
+    <string name="privacy_summary">Ni compte, ni publicité, ni suivi : la position et les favoris restent sur le téléphone.</string>
     <string name="about_sources">Sources et licences</string>
     <string name="about_data">Horaires et temps réel</string>
     <string name="about_data_text">Communauté urbaine du Grand Reims, sur transport.data.gouv.fr</string>

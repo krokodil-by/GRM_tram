@@ -1,5 +1,7 @@
 package fr.tramreims.ui
 
+import android.app.Application
+import android.content.res.Configuration
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -22,11 +24,19 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
 import fr.tramreims.FakeGtfs
+import fr.tramreims.R
 import fr.tramreims.Samples
 import fr.tramreims.engine.GeoPoint
+import fr.tramreims.model.DirectionPassages
 import fr.tramreims.model.Display
+import fr.tramreims.model.PassageStatus
+import fr.tramreims.model.PassageStatus.REALTIME
+import fr.tramreims.model.PassageStatus.SCHEDULED
 import fr.tramreims.model.Theme
+import java.io.File
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -80,6 +90,23 @@ class MainScreenTest : ScreenTest() {
         compose.onNode(hasText("Gare Champagne TGV") and hasText("14:39 · retard de 2 min")).performClick()
         compose.onNodeWithText("14:51", substring = true).assertExists()
         compose.onNodeWithText("puis 19 min (théorique)").assertDoesNotExist()
+    }
+
+    @Test
+    fun `une seule mention quand les passages suivants sont tous théoriques`() {
+        val north = Samples.neufchatel
+        fun board(second: PassageStatus) = everyday.board!!.copy(
+            directions = listOf(
+                DirectionPassages(
+                    north,
+                    listOf(Samples.passage(north, 4), Samples.passage(north, 17, second), Samples.passage(north, 25, SCHEDULED)),
+                ),
+            ),
+        )
+        show(everyday.copy(board = board(SCHEDULED)))
+        compose.onNodeWithText("puis 17 min, 25 min (théoriques)").assertExists()
+        state = everyday.copy(board = board(REALTIME))
+        compose.onNodeWithText("puis 17 min, 25 min (théorique)").assertExists()
     }
 
     @Test
@@ -142,6 +169,19 @@ class MainScreenTest : ScreenTest() {
         state = everyday.copy(favorites = listOf(danton, neighbour))
         button("Utiliser la position exacte").performClick()
         assertEquals(listOf("position exacte"), calls)
+    }
+
+    @Test
+    fun `la position en permanence n'est proposée que là où l'application peut la demander`() {
+        show(everyday)
+        tab("Réglages")
+        compose.onNodeWithText("Téléphone verrouillé").assertDoesNotExist()
+        button("Autoriser en permanence").performClick()
+        assertEquals(listOf("position permanente"), calls)
+
+        phone = PhoneState(granted.copy(backgroundLocationOffered = false))
+        compose.onNodeWithText("Autoriser en permanence").assertDoesNotExist()
+        compose.onNodeWithText("Téléphone verrouillé").assertExists()
     }
 
     @Test
@@ -343,9 +383,24 @@ class MainScreenTest : ScreenTest() {
         button("Horaires et temps réel").performClick()
         assertTrue(calls.single().startsWith("https://transport.data.gouv.fr/datasets/"))
         compose.onAllNodesWithText("Contact").assertCountEquals(0)
+        button("Politique de confidentialité").performClick()
+        compose.onNodeWithText("Elle ne leur envoie ni identifiant, ni arrêt, ni position.", substring = true).assertExists()
+        press("Retour")
         button("Composants intégrés").performClick()
         compose.onNodeWithText("SIL OPEN FONT LICENSE", substring = true).assertExists()
         compose.onNodeWithText("Apache License", substring = true).assertExists()
+    }
+
+    /** Google Play affiche la page web ; elle ne doit rien dire d'autre que l'application. */
+    @Test
+    fun `la politique de confidentialité publiée est celle de l'application`() {
+        val published = File("../docs/confidentialite.md").readLines()
+        for (language in listOf("fr", "en")) {
+            val configuration = Configuration().apply { setLocale(Locale.forLanguageTag(language)) }
+            val resources = ApplicationProvider.getApplicationContext<Application>().createConfigurationContext(configuration).resources
+            val text = resources.openRawResource(R.raw.privacy).bufferedReader().readLines().filter { it.isNotBlank() }
+            assertEquals(emptyList<String>(), text.filter { it.replace("# ", "## ") !in published })
+        }
     }
 
     // --- Navigation ---

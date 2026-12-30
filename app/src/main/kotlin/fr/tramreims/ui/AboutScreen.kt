@@ -49,9 +49,11 @@ fun AboutScreen(actions: MainActions, onBack: () -> Unit, open: (Screen) -> Unit
             }
             item {
                 Item(
-                    title = stringResource(R.string.about_privacy),
-                    text = stringResource(R.string.about_privacy_text),
+                    title = stringResource(R.string.privacy),
+                    text = stringResource(R.string.privacy_summary),
                     icon = R.drawable.ic_privacy,
+                    onClick = { open(Screen.Privacy) },
+                    trailing = { Chevron() },
                 )
             }
         }
@@ -99,6 +101,20 @@ private fun WebItem(title: Int, text: Int, address: String, actions: MainActions
     },
 )
 
+/** Politique de confidentialité, la même que dans docs/confidentialite.md. */
+@Composable
+fun PrivacyScreen(onBack: () -> Unit) = Column {
+    TopBar(onBack, stringResource(R.string.privacy))
+    Page {
+        rawText(R.raw.privacy).removePrefix("# ").split("\n# ").forEach { section ->
+            val lines = section.trim().lines()
+            Group(lines.first()) {
+                item { Text(lines.drop(1).joinToString("\n\n"), Modifier.fillMaxWidth().padding(16.dp)) }
+            }
+        }
+    }
+}
+
 /** Licences des composants embarqués, dont le texte doit accompagner l'application. */
 @Composable
 fun LicensesScreen(onBack: () -> Unit) = Column {
@@ -111,18 +127,23 @@ fun LicensesScreen(onBack: () -> Unit) = Column {
 
 @Composable
 private fun License(title: Int, @RawRes text: Int) {
-    val resources = LocalResources.current
     GroupTitle(stringResource(title))
     Group {
         item {
             Text(
-                text = remember { resources.openRawResource(text).bufferedReader().use { it.readText() } },
+                text = rawText(text),
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Default,
                 modifier = Modifier.padding(16.dp),
             )
         }
     }
+}
+
+@Composable
+private fun rawText(@RawRes id: Int): String {
+    val resources = LocalResources.current
+    return remember(resources) { resources.openRawResource(id).bufferedReader().use { it.readText() } }
 }
 
 private const val DATA_PAGE =

@@ -1,0 +1,5 @@
+• Nouvelle interface : passages, arrêts et réglages en trois onglets
+• Arrêts autour de soi
+• Widget redessiné, plus lisible
+• Android 12 et versions suivantes
+• En français et en anglais

@@ -122,7 +122,15 @@ private fun PositionGroup(phone: PhoneState, actions: MainActions) {
                 trailing = if (access.preciseLocation) null else ({ Chevron() }),
             )
         }
-        if (access.backgroundLocationOffered && !access.backgroundLocation) {
+        if (!access.backgroundLocationOffered) {
+            item {
+                Item(
+                    title = stringResource(R.string.location_locked),
+                    text = stringResource(R.string.location_locked_text),
+                    icon = R.drawable.ic_lock,
+                )
+            }
+        } else if (!access.backgroundLocation) {
             item {
                 Item(
                     title = stringResource(R.string.location_background_allow),

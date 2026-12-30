@@ -1,0 +1,24 @@
+The next trams and buses in Greater Reims, France, in large print and without searching.
+
+• The whole network: 28 lines and 391 stops, trams and buses.
+• The nearest favourite stop is shown automatically, or pick one by hand.
+• A widget for the home screen and, on phones that accept it, for the lock screen.
+• Optional live tracking keeps departures up to date while the phone is locked.
+• Choose the lines and destinations to show for each favourite.
+• Stops around you, with the lines that serve them.
+• Delays, early runs and cancellations are flagged.
+
+REAL TIME OR SCHEDULED: ALWAYS CLEAR
+A departure tracked in real time is coloured, with a signal symbol. A timetable departure is neutral and marked “scheduled”. Without a connection, the saved timetable is still shown.
+
+PRIVACY
+No account, no ads, no audience measurement. Location is optional, processed on the phone, never sent and never stored.
+
+CLEAN AND READABLE
+Your phone's own colours, light or dark theme, large text and screen readers supported. In English and French.
+
+DATA SOURCE
+Timetable and real time published by the Greater Reims urban community (Communauté urbaine du Grand Reims) under the French Open Licence (Etalab):
+https://transport.data.gouv.fr/datasets/offre-de-transport-du-reseau-grand-reims-mobilites-communaute-urbaine-du-grand-reims
+
+Independent app, with no link to Grand Reims Mobilités, the Greater Reims urban community or their operator. It does not represent any public body. Real-time departures are those published by the operator and may change.

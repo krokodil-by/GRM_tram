@@ -23,6 +23,7 @@ import androidx.activity.result.contract.ActivityResultContracts.RequestMultiple
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -196,7 +197,7 @@ class MainActivity : ComponentActivity(), MainActions {
     override fun openLocationSettings() = startActivity(Intent(ACTION_LOCATION_SOURCE_SETTINGS))
 
     override fun openWeb(address: String) = try {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)))
+        startActivity(Intent(Intent.ACTION_VIEW, address.toUri()))
     } catch (_: ActivityNotFoundException) {
         // Aucun navigateur installé : rien à ouvrir.
     }

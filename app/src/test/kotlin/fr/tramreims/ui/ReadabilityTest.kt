@@ -30,13 +30,14 @@ class ReadabilityTest : ScreenTest() {
     @Config(qualifiers = "en-w360dp-h2400dp-xhdpi")
     fun `grands caractères, en anglais`() = checkEveryScreen(
         fontScale = 1.3f,
-        texts = Texts("Stops", "Settings", "About", "Back", "Customise"),
+        texts = Texts("Stops", "Settings", "About", "Privacy policy", "Back", "Customise"),
     )
 
     private class Texts(
         val stops: String = "Arrêts",
         val settings: String = "Réglages",
         val about: String = "À propos",
+        val privacy: String = "Politique de confidentialité",
         val back: String = "Retour",
         val edit: String = "Personnaliser",
     )
@@ -67,6 +68,8 @@ class ReadabilityTest : ScreenTest() {
         press(texts.back)
         button(texts.about).performScrollTo().performClick()
         assertReadable("à propos")
+        button(texts.privacy).performScrollTo().performClick()
+        assertReadable("politique de confidentialité")
     }
 
     /** Aucun texte rogné, aucun mot coupé en deux. */

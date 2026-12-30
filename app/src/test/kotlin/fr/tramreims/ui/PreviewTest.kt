@@ -6,6 +6,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import fr.tramreims.Samples
 import fr.tramreims.data.TramState
@@ -78,7 +79,14 @@ class PreviewTest : ScreenTest() {
     @Test
     fun `à propos`() = preview("a_propos", everyday, night = true) {
         tab("Réglages")
-        button("À propos").performClick()
+        button("À propos").performScrollTo().performClick()
+    }
+
+    @Test
+    fun confidentialité() = preview("confidentialite", everyday) {
+        tab("Réglages")
+        button("À propos").performScrollTo().performClick()
+        button("Politique de confidentialité").performClick()
     }
 
     @Test

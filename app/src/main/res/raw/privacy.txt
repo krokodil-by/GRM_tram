@@ -1,0 +1,19 @@
+# In short
+Passages Reims does not collect, send or sell any personal data. The app works without an account, ads, audience measurement or a server of its own.
+
+# Location
+It is optional and only used to choose the nearest favourite stop and to find the stops around. It is read when the departures are refreshed (open app, widget or live tracking) and when the stops around are requested.
+It is processed on the phone, then forgotten: it is never stored, sent or shared. Only the stop shown is remembered. The permission can be withdrawn at any time in the Android settings.
+
+# Favourites and settings
+They are stored on the phone and left out of the Google backup. They are deleted along with the app, or by clearing its data.
+
+# Connections
+The app downloads the timetable from two public servers: api.grandest2.cityway.fr for the schedule and proxy.transport.data.gouv.fr for real time. It never sends them an identifier, a stop or a location. Like any website, these servers see the IP address of the connection and process it under their own rules.
+
+# Lock screen
+The widget and the live tracking notification can be read without unlocking the phone, including the name of the favourite. Removing the widget or turning live tracking off is enough to hide everything.
+
+# Contact and changes
+For any question, a contact address is given on the store page of the app. Any change to this policy will come with a new version of the app.
+In force since 30 December 2026, version 2.0.0.

@@ -54,13 +54,21 @@ class Wording(
         }
     }.joinToString(" · ")
 
-    /** « puis 11 min, 18 min (théorique) » : la mention, si elle est utile, suit chaque passage concerné. */
+    /**
+     * « puis 11 min, 18 min (théorique) » : la mention, si elle est utile, suit chaque passage
+     * concerné. Quand elle vaut pour tous, elle n'est écrite qu'une fois, au pluriel.
+     */
     fun following(passages: List<Passage>, announceTheoretical: Boolean): String {
+        fun announced(passage: Passage) = announceTheoretical && passage.status != PassageStatus.REALTIME
+        val together = passages.size > 1 && passages.all(::announced)
         val waits = passages.joinToString(", ") { passage ->
-            val announced = announceTheoretical && passage.status != PassageStatus.REALTIME
-            if (announced) "${wait(passage)} (${resources.getString(R.string.theoretical)})" else wait(passage).toString()
+            if (announced(passage) && !together) {
+                "${wait(passage)} (${resources.getString(R.string.theoretical)})"
+            } else {
+                wait(passage).toString()
+            }
         }
-        return resources.getString(R.string.then, waits)
+        return resources.getString(if (together) R.string.then_theoretical else R.string.then, waits)
     }
 
     /** Phrase complète pour les lecteurs d'écran. */

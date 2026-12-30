@@ -18,6 +18,7 @@
     <string name="tomorrow">tomorrow</string>
     <string name="next">then</string>
     <string name="then">then %1$s</string>
+    <string name="then_theoretical">next scheduled: %1$s</string>
     <string name="on_time">on time</string>
     <string name="late">%1$d min late</string>
     <string name="early">%1$d min early</string>
@@ -37,7 +38,7 @@
     <string name="spoken_updated">Real time refreshed at %1$s</string>
     <string name="detailed">Expanded</string>
     <string name="folded">Collapsed</string>
-    <string name="selected">Selected</string>
+    <string name="spoken_selected">Selected</string>
 
     <!-- Navigation -->
     <string name="back">Back</string>
@@ -64,7 +65,7 @@
     <string name="search_clear">Clear</string>
     <string name="search_empty">No matching stop.</string>
     <plurals name="stops_all">
-        <item quantity="one">The only stop</item>
+        <item quantity="one">%d stop</item>
         <item quantity="other">All %d stops</item>
     </plurals>
     <string name="around">Stops around me</string>
@@ -145,6 +146,8 @@
     <string name="location_background_allow">Allow all the time</string>
     <string name="location_background_text">Android does not give the location to an app in the background. While the phone is locked, the stop therefore only changes after tapping “Refresh”, unless “Allow all the time” is chosen or live tracking is on.</string>
     <string name="location_background_live">Live tracking already has access to the location. After restarting the phone, “Refresh” must however be tapped once, unless “Allow all the time” is chosen.</string>
+    <string name="location_locked">Phone locked</string>
+    <string name="location_locked_text">Android does not give the location to an app in the background: the stop shown only changes after tapping “Refresh”, or by itself with live tracking.</string>
 
     <!-- Data -->
     <string name="data_title">Timetable</string>
@@ -168,8 +171,8 @@
     <string name="about_version">Version %1$s</string>
     <string name="about_independent">Independent app</string>
     <string name="about_independent_text">No link with Grand Reims Mobilités, the Grand Reims urban community or their operator. It does not represent any public body.</string>
-    <string name="about_privacy">Privacy</string>
-    <string name="about_privacy_text">No account, no ads, no tracking. The location, favourites and settings stay on the phone. The app only contacts the two public servers that provide the timetable; like any website, they see the IP address of the connection.</string>
+    <string name="privacy">Privacy policy</string>
+    <string name="privacy_summary">No account, no ads, no tracking: the location and the favourites stay on the phone.</string>
     <string name="about_sources">Sources and licences</string>
     <string name="about_data">Timetable and real time</string>
     <string name="about_data_text">Grand Reims urban community, on transport.data.gouv.fr</string>
