@@ -4,7 +4,7 @@ Les prochains trams et bus du Grand Reims, en grand, sans chercher.
 • L'arrêt favori le plus proche s'affiche tout seul ; il peut aussi être choisi à la main.
 • Un widget pour l'écran d'accueil et, sur les téléphones qui l'acceptent, pour l'écran de verrouillage.
 • Un suivi en direct facultatif, qui garde les passages à jour téléphone verrouillé.
-• Lignes et destinations au choix pour chaque favori.
+• Toutes les directions d'un arrêt, ou seulement celles qui servent.
 • Les arrêts autour de soi, avec les lignes qui les desservent.
 • Retards, avances et suppressions signalés.
 

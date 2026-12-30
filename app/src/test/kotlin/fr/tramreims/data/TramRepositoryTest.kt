@@ -213,6 +213,26 @@ class TramRepositoryTest {
     }
 
     @Test
+    fun `une direction choisie est seule affichée, temps réel compris`() = runTest {
+        source.realtime = ::lateNorthbound
+        val repository = repository()
+        repository.refresh()
+        assertEquals(listOf("TRAM Neufchâtel", "TRAM Gare Champagne TGV"), repository.state.value.shown)
+        assertFalse(repository.state.value.board!!.restricted)
+
+        val station = repository.state.value.timetable!!.station(FakeGtfs.DANTON)!!
+        val north = station.directions.single { it.destination == "Neufchâtel" }
+        repository.save(repository.state.value.favorite!!.choosing(station, setOf(north)))
+        assertEquals(listOf("TRAM Neufchâtel"), repository.state.value.shown)
+        assertEquals(REALTIME, repository.state.value.next("Neufchâtel").status)
+        assertTrue(repository.state.value.board!!.restricted)
+
+        val restarted = repository()
+        restarted.refresh()
+        assertEquals("le choix survit au redémarrage", listOf("TRAM Neufchâtel"), restarted.state.value.shown)
+    }
+
+    @Test
     fun `sans aucun favori, l'application le dit et reste utilisable`() = runTest {
         source.realtime = ::lateNorthbound
         val repository = repository()

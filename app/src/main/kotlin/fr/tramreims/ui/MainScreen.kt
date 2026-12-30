@@ -74,6 +74,8 @@ private enum class Tab(val screen: Screen, val label: Int, val icon: Int, val se
 fun MainScreen(state: TramState, phone: PhoneState, actions: MainActions) {
     var stack by rememberSaveable { mutableStateOf(listOf<Screen>(Screen.Home)) }
     val saved = rememberSaveableStateHolder()
+    /** Favori dont on choisit les directions, dans un panneau posé sur l'écran. */
+    var choosing by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbars = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
@@ -93,7 +95,7 @@ fun MainScreen(state: TramState, phone: PhoneState, actions: MainActions) {
         stack = stack.dropLast(1)
     }
 
-    /** Ajoute l'arrêt aux favoris ou l'en retire ; dans les deux cas, le geste peut être complété ou annulé. */
+    /** Ajoute l'arrêt aux favoris, puis propose d'en choisir les directions ; ou l'en retire, ce qui s'annule. */
     fun toggleFavorite(stationId: String) {
         val favorite = state.favorite(stationId)
         val station = state.timetable?.station(stationId)
@@ -109,7 +111,11 @@ fun MainScreen(state: TramState, phone: PhoneState, actions: MainActions) {
                 if (offer(R.string.favorite_deleted, R.string.undo)) actions.save(favorite, state.favorites.indexOf(favorite))
             } else if (station != null) {
                 actions.save(Favorite.of(station))
-                if (offer(R.string.favorite_added, R.string.favorite_edit)) open(Screen.Edit(stationId))
+                if (station.directions.size > 1) {
+                    choosing = stationId
+                } else if (offer(R.string.favorite_added, R.string.favorite_edit)) {
+                    open(Screen.Edit(stationId))
+                }
             }
         }
     }
@@ -142,7 +148,7 @@ fun MainScreen(state: TramState, phone: PhoneState, actions: MainActions) {
             val screen = shown.last()
             saved.SaveableStateProvider(screen) {
                 when (screen) {
-                    Screen.Home -> HomeScreen(state, phone, actions, ::open)
+                    Screen.Home -> HomeScreen(state, phone, actions, ::open) { choosing = it }
                     is Screen.Stops -> StopsScreen(state, phone, actions, screen.typing, ::open) { toggleFavorite(it.id) }
                     Screen.Settings -> SettingsScreen(state, phone, actions, ::open)
                     is Screen.Stop -> StopScreen(
@@ -152,18 +158,32 @@ fun MainScreen(state: TramState, phone: PhoneState, actions: MainActions) {
                         onBack = ::back,
                         onStar = { toggleFavorite(screen.stationId) },
                         onEdit = { open(Screen.Edit(screen.stationId)) },
+                        onDirections = { choosing = it },
                     )
                     is Screen.Edit -> FavoriteScreen(screen.stationId, state, actions, ::back) {
                         back()
                         toggleFavorite(screen.stationId)
                     }
-                    Screen.Widget -> WidgetScreen(state, phone, actions, ::back)
+                    Screen.Widget -> WidgetScreen(state, phone, actions, ::back) { choosing = it }
                     Screen.About -> AboutScreen(actions, ::back, ::open)
                     Screen.Privacy -> PrivacyScreen(::back)
                     Screen.Licenses -> LicensesScreen(::back)
                 }
             }
         }
+    }
+
+    choosing?.let(state::directionChoice)?.let { (favorite, station) ->
+        DirectionSheet(
+            favorite = favorite,
+            station = station,
+            onChange = { actions.save(it) },
+            onEdit = {
+                choosing = null
+                open(Screen.Edit(station.id))
+            },
+            onClose = { choosing = null },
+        )
     }
 }
 

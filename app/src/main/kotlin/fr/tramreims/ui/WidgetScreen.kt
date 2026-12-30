@@ -42,11 +42,17 @@ import fr.tramreims.widget.WidgetRenderer
 
 /** Contenu du widget, aperçu en vraie grandeur, et façon de le poser sur le téléphone. */
 @Composable
-fun WidgetScreen(state: TramState, phone: PhoneState, actions: MainActions, onBack: () -> Unit) = Column {
+fun WidgetScreen(
+    state: TramState,
+    phone: PhoneState,
+    actions: MainActions,
+    onBack: () -> Unit,
+    onDirections: (stationId: String) -> Unit,
+) = Column {
     TopBar(onBack, stringResource(R.string.widget_title))
     Page {
         WidgetPreview(state)
-        ContentGroup(state, phone, actions)
+        ContentGroup(state, phone, actions, onDirections)
         HomeScreenGroup(actions)
         LockScreenGroup(phone, actions)
     }
@@ -81,14 +87,23 @@ private fun WidgetPreview(state: TramState) {
 }
 
 @Composable
-private fun ContentGroup(state: TramState, phone: PhoneState, actions: MainActions) {
+private fun ContentGroup(
+    state: TramState,
+    phone: PhoneState,
+    actions: MainActions,
+    onDirections: (stationId: String) -> Unit,
+) {
     val display = state.display
+    val choice = state.favorite?.let { state.directionChoice(it.stationId) }
     Group(stringResource(R.string.widget_content)) {
-        if (state.favorites.size > 1) {
+        if (state.favorites.size > 1 || choice != null) {
             item {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
                     Text(state.favorite?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
-                    StopChooser(state, phone.access, actions)
+                    if (state.favorites.size > 1) StopChooser(state, phone.access, actions)
+                    choice?.let { (favorite, station) ->
+                        DirectionChooser(favorite, station) { onDirections(station.id) }
+                    }
                 }
             }
         }

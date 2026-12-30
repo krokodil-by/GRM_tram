@@ -25,24 +25,21 @@ data class Favorite(
         (lineIds == null || direction.line.id in lineIds) &&
             HiddenDestination(direction.line.id, direction.destination) !in hidden
 
-    /** Affiche ou masque une ligne entière de [station]. */
-    fun withLine(station: Station, line: Line, shown: Boolean): Favorite {
-        val all = station.lines.map { it.id }.toSet()
-        val chosen = (lineIds ?: all).let { if (shown) it + line.id else it - line.id }
-        val changed = copy(lineIds = chosen.takeUnless { it.containsAll(all) })
-        val directions = station.directions.filter { it.line == line }
-        // Une ligne dont toutes les destinations étaient masquées réapparaît en entier.
-        return if (!shown || directions.any(changed::shows)) {
-            changed
-        } else {
-            changed.copy(hidden = hidden.filterTo(HashSet()) { it.lineId != line.id })
-        }
+    /** Directions de [station] retenues par l'utilisateur ; aucune s'il les affiche toutes. */
+    fun chosen(station: Station): Set<Direction> {
+        val shown = station.directions.filter(::shows).toSet()
+        // Si plus rien de ce qui était choisi ne dessert l'arrêt, le choix est vide : tout est affiché.
+        return if (shown.size == station.directions.size) emptySet() else shown
     }
 
-    /** Affiche ou masque une destination. */
-    fun withDirection(direction: Direction, shown: Boolean): Favorite {
-        val destination = HiddenDestination(direction.line.id, direction.destination)
-        return copy(hidden = if (shown) hidden - destination else hidden + destination)
+    /** N'affiche que [directions] ; si aucune n'est donnée, toutes, y compris les futures lignes. */
+    fun choosing(station: Station, directions: Set<Direction>): Favorite {
+        if (directions.isEmpty() || directions.containsAll(station.directions)) {
+            return copy(lineIds = null, hidden = emptySet())
+        }
+        val lines = directions.map { it.line.id }.toSet()
+        val others = station.directions.filter { it.line.id in lines && it !in directions }
+        return copy(lineIds = lines, hidden = others.map { HiddenDestination(it.line.id, it.destination) }.toSet())
     }
 
     companion object {

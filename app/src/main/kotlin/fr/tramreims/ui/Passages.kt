@@ -60,11 +60,19 @@ private const val PASSAGES = 3
 /** Au-delà, l'arrêt est un pôle d'échanges : les cartes se resserrent. */
 private const val FEW_DIRECTIONS = 4
 
-/** Nom de l'arrêt, origine de ses horaires et bouton d'actualisation. */
+/** Nom de l'arrêt, origine de ses horaires, bouton d'actualisation et, pour un favori, directions affichées. */
 @Composable
-fun StopHeader(name: String, state: TramState, board: DepartureBoard?, actions: MainActions) {
+fun StopHeader(
+    name: String,
+    stationId: String,
+    state: TramState,
+    actions: MainActions,
+    onDirections: (stationId: String) -> Unit,
+) {
+    val board = state.boardOf(stationId)
+    val choice = state.directionChoice(stationId)
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 20.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, bottom = if (choice != null) 8.dp else 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -80,6 +88,7 @@ fun StopHeader(name: String, state: TramState, board: DepartureBoard?, actions: 
             }
         }
     }
+    choice?.let { (favorite, station) -> DirectionChooser(favorite, station) { onDirections(stationId) } }
 }
 
 /** Origine des horaires affichés : temps réel, avec l'heure d'actualisation, ou grille théorique. */

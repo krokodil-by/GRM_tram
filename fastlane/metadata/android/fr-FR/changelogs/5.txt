@@ -1,0 +1,2 @@
+• Choix des directions dès l'ajout d'un arrêt, puis d'un geste depuis l'accueil
+• Une seule direction choisie : elle s'affiche en grand dans le widget

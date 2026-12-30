@@ -57,6 +57,8 @@ data class DepartureBoard(
     val directions: List<DirectionPassages>,
     /** Vrai si le flux temps réel est disponible et frais au moment du calcul. */
     val realtimeAvailable: Boolean,
+    /** Vrai si l'utilisateur a écarté certaines directions de l'arrêt. */
+    val restricted: Boolean = false,
 ) {
     val nextPassage: Passage?
         get() = directions.mapNotNull { it.upcoming.firstOrNull() }.minByOrNull { it.expected }

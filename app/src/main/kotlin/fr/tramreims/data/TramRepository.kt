@@ -411,9 +411,8 @@ class TramRepository(
     /** Passages d'un arrêt, réduits aux choix du favori s'il en est un ; null si l'arrêt n'existe plus. */
     private fun DepartureBoardBuilder.board(stationId: String, favorite: Favorite?, now: Instant): DepartureBoard? {
         val station = timetable.station(stationId) ?: return null
-        // Si aucune des lignes choisies ne dessert plus l'arrêt, mieux vaut les montrer toutes.
-        val chosen = favorite?.takeIf { station.directions.any(it::shows) }
-        return build(station, now, feed) { chosen == null || chosen.shows(it) }
+        val choice = favorite?.takeIf { it.chosen(station).isNotEmpty() }
+        return build(station, now, feed) { choice == null || choice.shows(it) }
     }
 
     private companion object {

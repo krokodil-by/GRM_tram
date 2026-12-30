@@ -21,6 +21,7 @@ fun StopScreen(
     onBack: () -> Unit,
     onStar: () -> Unit,
     onEdit: () -> Unit,
+    onDirections: (stationId: String) -> Unit,
 ) {
     val favorite = state.favorite(stationId)
     val station = state.timetable?.station(stationId)
@@ -42,10 +43,10 @@ fun StopScreen(
                         modifier = Modifier.padding(horizontal = 8.dp),
                     )
                 }
-                StopHeader(name, state, board, actions)
+                StopHeader(name, stationId, state, actions, onDirections)
                 val message = when {
                     state.timetable != null && station == null -> R.string.stop_removed
-                    else -> state.emptyMessage(board?.directions.isNullOrEmpty())
+                    else -> state.emptyMessage(board?.directions.isNullOrEmpty(), board)
                 }
                 Board(state, board, message, actions)
             }

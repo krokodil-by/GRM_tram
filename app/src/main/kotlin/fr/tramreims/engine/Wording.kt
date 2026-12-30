@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import fr.tramreims.R
 import fr.tramreims.data.Issue
 import fr.tramreims.data.TramState
+import fr.tramreims.model.DepartureBoard
 import fr.tramreims.model.Line
 import fr.tramreims.model.Mode
 import fr.tramreims.model.Passage
@@ -86,16 +87,17 @@ class Wording(
             passage.expected.atZone(zone).toLocalDate() > now.atZone(zone).toLocalDate()
 }
 
-/** Explication à afficher lorsqu'il n'y a aucun passage à montrer ; null s'il y en a. */
+/** Explication à afficher lorsque [board] ne contient aucun passage à montrer ; null s'il y en a. */
 @StringRes
-fun TramState.emptyMessage(empty: Boolean): Int? = when {
+fun TramState.emptyMessage(empty: Boolean, board: DepartureBoard? = this.board): Int? = when {
     !empty -> null
+    issue == Issue.TIMETABLE_EXPIRED -> R.string.timetable_expired
+    // Les passages d'un arrêt sont connus, même si le favori affiché ailleurs pose un problème.
+    board != null -> if (board.restricted) R.string.no_departure_chosen else R.string.no_departure
     issue == Issue.NO_FAVORITE -> R.string.no_favorite
     issue == Issue.NO_TIMETABLE && !refreshing && !updatingTimetable -> R.string.no_timetable
     issue == Issue.STOP_REMOVED -> R.string.stop_removed
-    issue == Issue.TIMETABLE_EXPIRED -> R.string.timetable_expired
-    board == null -> R.string.loading
-    else -> R.string.no_departure
+    else -> R.string.loading
 }
 
 /** « Bus U5 », ou simplement « Tram » pour la ligne qui porte ce nom. */

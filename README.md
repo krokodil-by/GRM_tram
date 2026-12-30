@@ -7,7 +7,7 @@ l'écran de verrouillage des téléphones qui l'acceptent. En français et en an
 
 - **Tout le réseau** : tramway et bus, lignes et arrêts lus dans les données officielles.
 - **L'arrêt qu'il faut** : le favori le plus proche s'affiche tout seul, ou celui choisi à la main.
-- **Des favoris sur mesure** : lignes, destinations et nom au choix.
+- **Rien que les directions utiles** : toutes celles d'un arrêt, quelques-unes ou une seule.
 - **Temps réel et théorique jamais confondus** : le temps réel est en couleur avec un symbole
   d'ondes ; le théorique est neutre et porte la mention « théorique ».
 - **Ni compte, ni publicité, ni mesure d'audience, ni serveur intermédiaire.** La position ne quitte
@@ -18,7 +18,7 @@ l'écran de verrouillage des téléphones qui l'acceptent. En français et en an
   <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/2.png" width="200" alt="Le widget sur l'écran de verrouillage">
   <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/3.png" width="200" alt="Détail d'une ligne : temps réel et horaires théoriques">
   <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/4.png" width="200" alt="Arrêts alentour et lignes qui les desservent">
-  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/5.png" width="200" alt="Choix des lignes et destinations d'un favori">
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/5.png" width="200" alt="Choix des directions affichées pour un arrêt">
   <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/6.png" width="200" alt="Réglages du widget">
 </p>
 
@@ -34,7 +34,8 @@ Il faut Android 12 ou une version suivante.
    accepter, puis revenir en arrière.
 3. Ouvrir **Passages Reims** avec une connexion Internet : les horaires de tout le réseau (environ
    4 Mo) sont téléchargés et enregistrés.
-4. Choisir un premier arrêt, par son nom ou parmi les **arrêts autour de moi**.
+4. Choisir un premier arrêt, par son nom ou parmi les **arrêts autour de moi**, puis les directions à
+   afficher.
 
 L'installation d'applications hors Play Store est bloquée si la « Protection avancée » d'Android est
 activée. À partir de 2027, Android étend aussi à tous les pays la
@@ -63,8 +64,8 @@ les affiche dans une notification.
 
 <p>
   <img src="docs/widget_reseau.png" width="380" alt="Widget clair : Opéra, deux trams et deux bus aux couleurs de leurs lignes">
-  <img src="docs/widget_tram.png" width="380" alt="Widget sombre : Opéra, trois destinations de tram en temps réel">
-  <img src="docs/widget_une.png" width="380" alt="Widget : une seule destination, affichée en grand">
+  <img src="docs/widget_tram.png" width="380" alt="Widget sombre : Opéra, trois directions de tram en temps réel">
+  <img src="docs/widget_une.png" width="380" alt="Widget : une seule direction, affichée en grand">
   <img src="docs/widget_theorique.png" width="380" alt="Widget : horaires théoriques, temps réel indisponible">
 </p>
 
@@ -74,14 +75,18 @@ les affiche dans une notification.
 | --- | --- |
 | Arrêt automatique ou épinglé | **Passages** : toucher **Arrêt le plus proche** |
 | Ajouter ou retirer un favori | **Arrêts** : toucher l'étoile |
-| Lignes, destinations et nom d'un favori | ouvrir l'arrêt, puis **Personnaliser** |
-| Nombre de destinations et passage suivant dans le widget | **Réglages** : **Widget** |
+| Directions affichées pour un arrêt | **Passages** : toucher **Toutes les directions**, sous son nom |
+| Nom d'un favori | ouvrir l'arrêt, puis **Personnaliser** |
+| Nombre de directions et passage suivant dans le widget | **Réglages** : **Widget** |
 | Thème clair, sombre ou automatique | **Réglages** |
 | Langue | réglages d'Android, langue de l'application |
 
-Tout est enregistré sur le téléphone et conservé après une mise à jour ou un redémarrage. Une ligne
-ou une destination que le réseau ajoute à un arrêt apparaît d'elle-même, sauf si des lignes précises
-ont été choisies pour ce favori.
+Tout est enregistré sur le téléphone et conservé après une mise à jour ou un redémarrage.
+
+Les directions se choisissent dès l'ajout d'un arrêt, puis à tout moment : la première touchée devient
+la seule affichée, les suivantes s'y ajoutent. Le choix vaut pour l'application, le widget et le suivi
+en direct. Si le réseau crée plus tard une destination sur une ligne choisie, elle apparaît d'elle-même
+et peut être retirée : un changement de nom ou une déviation ne vide donc pas l'affichage.
 
 ## Lire le widget
 

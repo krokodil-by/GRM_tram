@@ -36,6 +36,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
@@ -167,6 +168,25 @@ fun IconDisc(@DrawableRes icon: Int, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Box(modifier.size(40.dp).background(colors.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
         Icon(painterResource(icon), null, Modifier.size(22.dp), tint = colors.onSecondaryContainer)
+    }
+}
+
+/** Choix en cours, que l'on touche pour en changer ; [description] dit ce que l'on choisit. */
+@Composable
+fun Chooser(@DrawableRes icon: Int, text: String, description: String, onClick: () -> Unit) {
+    val color = MaterialTheme.colorScheme.primary
+    Row(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.DropdownList, onClick = onClick)
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(18.dp), tint = color)
+        Text(text, style = MaterialTheme.typography.titleSmall, color = color)
+        Icon(painterResource(R.drawable.ic_expand), description, Modifier.size(20.dp), tint = color)
     }
 }
 

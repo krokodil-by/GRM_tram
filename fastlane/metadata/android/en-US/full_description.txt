@@ -4,7 +4,7 @@ The next trams and buses in Greater Reims, France, in large print and without se
 • The nearest favourite stop is shown automatically, or pick one by hand.
 • A widget for the home screen and, on phones that accept it, for the lock screen.
 • Optional live tracking keeps departures up to date while the phone is locked.
-• Choose the lines and destinations to show for each favourite.
+• Show every direction of a stop, or only the ones that matter.
 • Stops around you, with the lines that serve them.
 • Delays, early runs and cancellations are flagged.
 

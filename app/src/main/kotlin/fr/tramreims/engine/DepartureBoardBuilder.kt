@@ -26,7 +26,7 @@ import java.time.LocalDate
  */
 class DepartureBoardBuilder(val timetable: Timetable) {
 
-    /** @param shows retient les lignes et les destinations à afficher. */
+    /** @param shows retient les directions à afficher. */
     fun build(
         station: Station,
         now: Instant,
@@ -68,6 +68,7 @@ class DepartureBoardBuilder(val timetable: Timetable) {
             computedAt = now,
             directions = group(station, passages.filter { it.isUpcoming(now) }),
             realtimeAvailable = live != null,
+            restricted = !station.directions.all(shows),
         )
     }
 

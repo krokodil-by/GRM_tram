@@ -27,6 +27,7 @@
     <string name="no_timetable">No timetable yet: an internet connection is needed the first time.</string>
     <string name="timetable_expired">The saved timetable has expired: an internet connection is needed.</string>
     <string name="no_departure">No departure in the next 24 hours</string>
+    <string name="no_departure_chosen">No departure in the next 24 hours in the chosen directions</string>
     <string name="no_favorite">No favourite stop yet: add one from the app.</string>
     <string name="stop_removed">This stop is no longer in the network timetable.</string>
     <string name="retry">Try again</string>
@@ -47,6 +48,7 @@
     <string name="settings">Settings</string>
     <string name="not_now">Not now</string>
     <string name="undo">Undo</string>
+    <string name="done">Done</string>
 
     <!-- First launch -->
     <string name="welcome_title">Your next tram or bus, at a glance</string>
@@ -80,11 +82,20 @@
     <string name="favorite_added">Added to favourites</string>
     <string name="favorite_deleted">Removed from favourites</string>
 
+    <!-- Directions shown for a favourite -->
+    <string name="directions_title">Which directions to show?</string>
+    <string name="directions_choose">Choose the directions to show</string>
+    <string name="directions_all">All directions</string>
+    <plurals name="directions_some">
+        <item quantity="one">%1$d of %2$d directions</item>
+        <item quantity="other">%1$d of %2$d directions</item>
+    </plurals>
+
     <!-- Favourite -->
     <string name="favorite_edit">Customise</string>
     <string name="favorite_name">Displayed name</string>
-    <string name="favorite_directions">Lines and destinations</string>
-    <string name="favorite_directions_text">Unticked items appear neither in the app nor in the widget.</string>
+    <string name="favorite_directions">Directions shown</string>
+    <string name="favorite_directions_text">In the app, the widget and live tracking.</string>
     <string name="favorite_delete">Remove from favourites</string>
 
     <!-- Widget -->
@@ -95,10 +106,10 @@
     <string name="widget_invitation_text">The same departures without opening the app, on the home screen or a locked phone.</string>
     <string name="widget_invitation_accept">Add the widget</string>
     <string name="widget_content">Content</string>
-    <string name="display_rows">Destinations shown</string>
-    <string name="display_rows_text">“Auto” shows as many destinations as the widget has room for.</string>
+    <string name="display_rows">Number of directions</string>
+    <string name="display_rows_text">“Auto” shows as many directions as the widget has room for.</string>
     <string name="display_second">Following departure</string>
-    <string name="display_second_text">“then 11 min” below each destination</string>
+    <string name="display_second_text">“then 11 min” below each direction</string>
     <string name="automatic">Auto</string>
     <string name="widget_home_title">Home screen</string>
     <string name="widget_add">Add to home screen</string>

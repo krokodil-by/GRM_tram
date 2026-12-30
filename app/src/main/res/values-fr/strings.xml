@@ -27,6 +27,7 @@
     <string name="no_timetable">Horaires indisponibles : une connexion Internet est nécessaire la première fois.</string>
     <string name="timetable_expired">Horaires enregistrés périmés : une connexion Internet est nécessaire.</string>
     <string name="no_departure">Aucun passage prévu dans les prochaines 24 heures</string>
+    <string name="no_departure_chosen">Aucun passage prévu dans les prochaines 24 heures pour les directions choisies</string>
     <string name="no_favorite">Aucun arrêt favori : en ajouter un depuis l\'application.</string>
     <string name="stop_removed">Cet arrêt ne figure plus dans les horaires du réseau.</string>
     <string name="retry">Réessayer</string>
@@ -47,6 +48,7 @@
     <string name="settings">Réglages</string>
     <string name="not_now">Plus tard</string>
     <string name="undo">Annuler</string>
+    <string name="done">Terminé</string>
 
     <!-- Première ouverture -->
     <string name="welcome_title">Le prochain tram ou bus, d\'un coup d\'œil</string>
@@ -80,11 +82,20 @@
     <string name="favorite_added">Ajouté aux favoris</string>
     <string name="favorite_deleted">Retiré des favoris</string>
 
+    <!-- Directions affichées d'un favori -->
+    <string name="directions_title">Quelles directions afficher ?</string>
+    <string name="directions_choose">Choisir les directions affichées</string>
+    <string name="directions_all">Toutes les directions</string>
+    <plurals name="directions_some">
+        <item quantity="one">%1$d direction sur %2$d</item>
+        <item quantity="other">%1$d directions sur %2$d</item>
+    </plurals>
+
     <!-- Favori -->
     <string name="favorite_edit">Personnaliser</string>
     <string name="favorite_name">Nom affiché</string>
-    <string name="favorite_directions">Lignes et destinations</string>
-    <string name="favorite_directions_text">Ce qui est décoché n\'apparaît ni dans l\'application, ni dans le widget.</string>
+    <string name="favorite_directions">Directions affichées</string>
+    <string name="favorite_directions_text">Dans l\'application, le widget et le suivi en direct.</string>
     <string name="favorite_delete">Retirer des favoris</string>
 
     <!-- Widget -->
@@ -95,10 +106,10 @@
     <string name="widget_invitation_text">Les mêmes passages sans ouvrir l\'application, sur l\'écran d\'accueil ou téléphone verrouillé.</string>
     <string name="widget_invitation_accept">Ajouter le widget</string>
     <string name="widget_content">Contenu</string>
-    <string name="display_rows">Destinations affichées</string>
-    <string name="display_rows_text">« Auto » montre autant de destinations que la taille du widget le permet.</string>
+    <string name="display_rows">Nombre de directions</string>
+    <string name="display_rows_text">« Auto » montre autant de directions que la taille du widget le permet.</string>
     <string name="display_second">Passage suivant</string>
-    <string name="display_second_text">« puis 11 min » sous chaque destination</string>
+    <string name="display_second_text">« puis 11 min » sous chaque direction</string>
     <string name="automatic">Auto</string>
     <string name="widget_home_title">Écran d\'accueil</string>
     <string name="widget_add">Ajouter à l\'écran d\'accueil</string>

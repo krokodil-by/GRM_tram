@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,14 +59,20 @@ import fr.tramreims.model.Favorite
 
 /** Accueil : passages détaillés de l'arrêt affiché dans le widget, puis l'essentiel des autres favoris. */
 @Composable
-fun HomeScreen(state: TramState, phone: PhoneState, actions: MainActions, open: (Screen) -> Unit) {
+fun HomeScreen(
+    state: TramState,
+    phone: PhoneState,
+    actions: MainActions,
+    open: (Screen) -> Unit,
+    onDirections: (stationId: String) -> Unit,
+) {
     val favorite = state.favorite ?: return Welcome(state, actions, open)
     Refreshable(actions) {
         Page {
             Spacer(Modifier.size(12.dp))
             // Avec un seul favori, il n'y a rien à choisir.
             if (state.favorites.size > 1) StopChooser(state, phone.access, actions)
-            StopHeader(favorite.name, state, state.board, actions)
+            StopHeader(favorite.name, favorite.stationId, state, actions, onDirections)
             Board(state, state.board, state.emptyMessage(state.board?.directions.isNullOrEmpty()), actions)
             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (state.automatic) PositionNotice(state, phone.access, actions)
@@ -132,25 +137,11 @@ fun StopChooser(state: TramState, access: Access, actions: MainActions) {
         if (access.location && access.locationEnabled) R.string.stop_nearest else R.string.stop_automatic,
     )
     Box {
-        Row(
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.DropdownList) { opened = true }
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val color = MaterialTheme.colorScheme.primary
-            val icon = if (state.automatic) R.drawable.ic_nearest else R.drawable.ic_pin
-            Icon(painterResource(icon), null, Modifier.size(18.dp), tint = color)
-            Text(
-                text = if (state.automatic) automatic else stringResource(R.string.stop_pinned),
-                style = MaterialTheme.typography.titleSmall,
-                color = color,
-            )
-            Icon(painterResource(R.drawable.ic_expand), stringResource(R.string.stop_choose), Modifier.size(20.dp), tint = color)
-        }
+        Chooser(
+            icon = if (state.automatic) R.drawable.ic_nearest else R.drawable.ic_pin,
+            text = if (state.automatic) automatic else stringResource(R.string.stop_pinned),
+            description = stringResource(R.string.stop_choose),
+        ) { opened = true }
         DropdownMenu(opened, onDismissRequest = { opened = false }, shape = RoundedCornerShape(20.dp)) {
             @Composable
             fun Option(name: String, icon: Int, favorite: Favorite?, selected: Boolean) = DropdownMenuItem(

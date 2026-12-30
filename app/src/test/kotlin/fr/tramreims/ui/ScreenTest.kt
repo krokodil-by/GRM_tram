@@ -114,6 +114,19 @@ abstract class ScreenTest {
             return everyday.copy(board = board.copy(directions = listOf(changed, board.directions[1])))
         }
 
+    /** Danton-Rauseo réduit à une direction. */
+    protected val oneDirection: TramState
+        get() {
+            val station = network.station(FakeGtfs.DANTON)!!
+            val chosen = everyday.board!!.directions[0]
+            val favorite = Samples.dantonFavorite.choosing(station, setOf(chosen.direction))
+            return everyday.copy(
+                favorites = listOf(favorite, Samples.gareFavorite),
+                favorite = favorite,
+                board = everyday.board.copy(directions = listOf(chosen), restricted = true),
+            )
+        }
+
     protected fun show(
         state: TramState,
         phone: PhoneState = PhoneState(granted),

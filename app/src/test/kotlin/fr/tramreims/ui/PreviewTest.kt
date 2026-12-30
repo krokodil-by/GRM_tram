@@ -1,10 +1,13 @@
 package fr.tramreims.ui
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -58,12 +61,32 @@ class PreviewTest : ScreenTest() {
     }
 
     @Test
+    fun `directions d'un arrêt`() = preview("directions", incident) {
+        button("Toutes les directions").performClick()
+        toggle("Neufchâtel").performClick()
+    }
+
+    @Test
+    fun `directions, sombre`() = preview("directions_sombre", incident, night = true) {
+        button("Toutes les directions").performClick()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h640dp-xhdpi", fontScale = 1.3f)
+    fun `directions, petit écran et grands caractères`() = preview("directions_petit", incident) {
+        button("All directions").performClick()
+    }
+
+    @Test
+    fun `une seule direction`() = preview("direction_unique", oneDirection)
+
+    @Test
     fun `un favori`() = preview("favori", everyday, night = true) {
         tab("Arrêts")
         field().performTextInput("danton")
         button("Danton-Rauseo").performClick()
         press("Personnaliser")
-        toggle("Gare Champagne TGV").performClick()
+        toggle("Neufchâtel").performClick()
     }
 
     @Test
@@ -71,7 +94,7 @@ class PreviewTest : ScreenTest() {
 
     @Test
     @Config(qualifiers = "fr-w448dp-h1500dp-xhdpi")
-    fun widget() = preview("widget", everyday) {
+    fun widget() = preview("widget", oneDirection) {
         tab("Réglages")
         button("Widget").performClick()
     }
@@ -107,7 +130,13 @@ class PreviewTest : ScreenTest() {
         show(state, phone, night)
         navigate()
         compose.waitForIdle()
-        val image = compose.onRoot().captureToImage().asAndroidBitmap()
+        val image = compose.onAllNodes(isRoot()).onFirst().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, true)
+        // Un panneau est une fenêtre à part, posée sur l'écran.
+        val panels = compose.onAllNodes(isDialog())
+        repeat(panels.fetchSemanticsNodes().size) {
+            val panel = panels[it].captureToImage().asAndroidBitmap()
+            Canvas(image).drawBitmap(panel.copy(Bitmap.Config.ARGB_8888, false), 0f, (image.height - panel.height).toFloat(), null)
+        }
         val file = File("build/apercus/ecran_$name.png")
         file.parentFile!!.mkdirs()
         file.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }

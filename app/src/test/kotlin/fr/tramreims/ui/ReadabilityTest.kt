@@ -20,17 +20,18 @@ class ReadabilityTest : ScreenTest() {
     fun `écran étroit`() = checkEveryScreen(fontScale = 1f)
 
     @Test
-    @Config(qualifiers = "fr-w360dp-h2400dp-xhdpi")
+    @Config(qualifiers = "fr-w360dp-h2400dp-xhdpi", fontScale = 1.3f)
     fun `grands caractères`() = checkEveryScreen(fontScale = 1.3f)
 
     @Test
+    @Config(fontScale = 2f)
     fun `plus grands caractères`() = checkEveryScreen(fontScale = 2f)
 
     @Test
-    @Config(qualifiers = "en-w360dp-h2400dp-xhdpi")
+    @Config(qualifiers = "en-w360dp-h2400dp-xhdpi", fontScale = 1.3f)
     fun `grands caractères, en anglais`() = checkEveryScreen(
         fontScale = 1.3f,
-        texts = Texts("Stops", "Settings", "About", "Privacy policy", "Back", "Customise"),
+        texts = Texts("Stops", "Settings", "About", "Privacy policy", "Back", "Customise", "All directions", "Done"),
     )
 
     private class Texts(
@@ -40,6 +41,8 @@ class ReadabilityTest : ScreenTest() {
         val privacy: String = "Politique de confidentialité",
         val back: String = "Retour",
         val edit: String = "Personnaliser",
+        val directions: String = "Toutes les directions",
+        val done: String = "Terminé",
     )
 
     private fun checkEveryScreen(fontScale: Float, texts: Texts = Texts()) {
@@ -51,6 +54,9 @@ class ReadabilityTest : ScreenTest() {
         state = incident
         phone = PhoneState(Access(), live = true, suggestWidget = true)
         assertReadable("passages")
+        button(texts.directions).performClick()
+        assertReadable("directions")
+        button(texts.done).performClick()
 
         val danton = Samples.dantonFavorite
         phone = phone.copy(around = Around.Found(GeoPoint(danton.latitude, danton.longitude, 2000.0)))

@@ -5,9 +5,7 @@ import android.content.res.Configuration
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -29,6 +27,7 @@ import fr.tramreims.FakeGtfs
 import fr.tramreims.R
 import fr.tramreims.Samples
 import fr.tramreims.engine.GeoPoint
+import fr.tramreims.model.DepartureBoard
 import fr.tramreims.model.DirectionPassages
 import fr.tramreims.model.Display
 import fr.tramreims.model.PassageStatus
@@ -235,8 +234,10 @@ class MainScreenTest : ScreenTest() {
 
         press("Favori")
         assertEquals("Hôpital Debré", state.favorites.last().name)
+        title("Quelles directions afficher ?").assertExists()
         button("Personnaliser").performClick()
-        title("Lignes et destinations").assertExists()
+        title("Quelles directions afficher ?").assertDoesNotExist()
+        title("Directions affichées").assertExists()
         press("Retour")
         press("Retour")
         field().assertTextContains("debre")
@@ -291,47 +292,95 @@ class MainScreenTest : ScreenTest() {
         assertEquals(listOf("autour", "position exacte", "réglages"), calls)
     }
 
+    /** Ce qui sera affiché pour un arrêt enregistré. */
+    private fun shown(stationId: String): List<String> {
+        val favorite = state.favorite(stationId)!!
+        return network.station(stationId)!!.directions.filter(favorite::shows).map { "${it.line.name} ${it.destination}" }
+    }
+
     @Test
-    fun `personnaliser un favori s'applique aussitôt, sans jamais tout masquer`() {
+    fun `à l'ajout d'un arrêt, un appui suffit pour n'afficher qu'une direction`() {
+        show(Samples.noFavorite.copy(timetable = network))
+        tab("Arrêts")
+        field().performTextInput("danton")
+        press("Favori")
+        title("Quelles directions afficher ?").assertExists()
+        toggle("Toutes les directions").assertIsOn()
+        toggle("Neufchâtel").assertIsOff().performClick()
+        toggle("Neufchâtel").assertIsOn()
+        toggle("Toutes les directions").assertIsOff()
+        button("Terminé").performClick()
+        title("Quelles directions afficher ?").assertDoesNotExist()
+        assertEquals(listOf("TRAM Neufchâtel"), shown(FakeGtfs.DANTON))
+    }
+
+    @Test
+    fun `changer de direction depuis l'accueil, sans jamais tout masquer`() {
+        show(everyday)
+        button("Toutes les directions").performClick()
+        toggle("Hôpital Debré").performClick()
+        button("Terminé").performClick()
+        button("1 direction sur 3").performClick()
+        toggle("Hôpital Debré").assertIsOn()
+
+        toggle("Neufchâtel").performClick()
+        assertEquals(setOf("TRAM Neufchâtel", "TRAM Hôpital Debré"), shown(FakeGtfs.DANTON).toSet())
+        compose.onNodeWithText("2 directions sur 3").assertExists()
+        toggle("Gare Champagne TGV").performClick()
+        toggle("Toutes les directions").assertIsOn()
+
+        toggle("Neufchâtel").performClick()
+        toggle("Neufchâtel").assertIsOn().performClick()
+        toggle("Toutes les directions").assertIsOn()
+        assertEquals(3, shown(FakeGtfs.DANTON).size)
+    }
+
+    @Test
+    fun `une direction unique ne demande aucun choix`() {
+        val oneWay = FakeGtfs.timetable(FakeGtfs.north("N1", "14:16"))
+        show(Samples.noFavorite.copy(timetable = oneWay))
+        tab("Arrêts")
+        button("Danton-Rauseo").performClick()
+        press("Favori")
+        compose.onNodeWithText("Ajouté aux favoris").assertExists()
+        title("Quelles directions afficher ?").assertDoesNotExist()
+        compose.onNodeWithText("Toutes les directions").assertDoesNotExist()
+        button("Personnaliser").performClick()
+        title("Directions affichées").assertDoesNotExist()
+    }
+
+    @Test
+    fun `sans passage, l'arrêt consulté ne parle que de lui`() {
+        val empty = DepartureBoard(Samples.now, emptyList(), realtimeAvailable = true)
+        show(Samples.noFavorite.copy(timetable = network, others = mapOf(FakeGtfs.DANTON to empty)))
+        tab("Arrêts")
+        button("Danton-Rauseo").performClick()
+        compose.onNodeWithText("Aucun passage prévu dans les prochaines 24 heures").assertExists()
+
+        state = state.copy(others = mapOf(FakeGtfs.DANTON to empty.copy(restricted = true)))
+        compose.onNodeWithText("Aucun passage prévu dans les prochaines 24 heures pour les directions choisies").assertExists()
+    }
+
+    @Test
+    fun `personnaliser un favori s'applique aussitôt`() {
         show(everyday)
         tab("Arrêts")
         field().performTextInput("danton")
         button("Danton-Rauseo").performClick()
         press("Personnaliser")
-        toggle("Hôpital Debré").assertIsOn().performClick()
-        toggle("Hôpital Debré").assertIsOff()
-        toggle("Gare Champagne TGV").performClick()
-        toggle("Neufchâtel").assertIsOn().assertIsNotEnabled()
-        toggle("Hôpital Debré").assertIsEnabled()
-        val favorite = state.favorites.single { it.stationId == FakeGtfs.DANTON }
-        assertEquals(setOf("Hôpital Debré", "Gare Champagne TGV"), favorite.hidden.map { it.destination }.toSet())
+        toggle("Hôpital Debré").assertIsOff().performClick()
+        assertEquals(listOf("TRAM Hôpital Debré"), shown(FakeGtfs.DANTON))
 
         field().assertTextContains("Danton-Rauseo")
         field().performTextReplacement("Maison")
         assertEquals("enregistrer Maison", calls.last())
+        assertEquals("le choix des directions est gardé", listOf("TRAM Hôpital Debré"), shown(FakeGtfs.DANTON))
         field().performTextClearance()
         assertEquals("le nom officiel revient", "enregistrer Danton-Rauseo", calls.last())
 
         button("Retirer des favoris").performClick()
         title("Danton-Rauseo").assertExists()
         assertEquals(listOf("Gare Champagne TGV"), state.favorites.map { it.name })
-    }
-
-    @Test
-    fun `un arrêt à plusieurs lignes - les choisir une à une`() {
-        show(everyday)
-        tab("Arrêts")
-        button("Hôpital Debré").performClick()
-        press("Favori")
-        press("Personnaliser")
-        // Le tram dessert deux destinations ici, le bus une seule : elle se choisit avec sa ligne.
-        toggle("Gare Champagne TGV").assertIsOn().performClick()
-        toggle("C.C. Cormontreuil").assertIsOn().performClick()
-        val added = state.favorites.last()
-        assertEquals(
-            listOf("TRAM Neufchâtel"),
-            network.station(added.stationId)!!.directions.filter(added::shows).map { "${it.line.name} ${it.destination}" },
-        )
     }
 
     // --- Réglages ---
@@ -345,6 +394,12 @@ class MainScreenTest : ScreenTest() {
         toggle("Passage suivant").assertIsOn().performClick()
         assertEquals(Display(rows = 3, second = false), state.display)
         toggle("3").assertIsOn()
+
+        button("Toutes les directions").performClick()
+        toggle("Neufchâtel").performClick()
+        button("Terminé").performClick()
+        title("Widget").assertExists()
+        assertEquals(listOf("TRAM Neufchâtel"), shown(FakeGtfs.DANTON))
     }
 
     @Test

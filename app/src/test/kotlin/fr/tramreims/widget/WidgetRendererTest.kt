@@ -22,6 +22,7 @@ import fr.tramreims.Samples
 import fr.tramreims.data.Issue
 import fr.tramreims.data.TramState
 import fr.tramreims.gtfs.LineColors
+import fr.tramreims.model.DepartureBoard
 import fr.tramreims.model.Direction
 import fr.tramreims.model.Display
 import fr.tramreims.model.Theme
@@ -156,6 +157,8 @@ class WidgetRendererTest {
             Samples.noTimetable.copy(refreshing = true) to "Chargement",
             Samples.noFavorite to "Aucun arrêt favori",
             Samples.danton.copy(board = null, issue = Issue.STOP_REMOVED) to "Cet arrêt ne figure plus",
+            Samples.danton.copy(board = DepartureBoard(Samples.now, emptyList(), true)) to "Aucun passage prévu",
+            Samples.danton.copy(board = DepartureBoard(Samples.now, emptyList(), true, restricted = true)) to "Aucun passage prévu",
         )) {
             for (size in listOf(lockScreen, SizeF(170f, 100f))) {
                 assertTrue("$start $size", texts(render(state, size)).any { it.startsWith(start) })
