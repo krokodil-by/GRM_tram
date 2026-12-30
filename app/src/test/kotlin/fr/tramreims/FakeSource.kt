@@ -1,0 +1,75 @@
+package fr.tramreims
+
+import fr.tramreims.data.TransitSource
+import fr.tramreims.data.Validators
+import java.io.File
+import java.io.IOException
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.concurrent.atomic.AtomicInteger
+
+/** Source de données simulée : on peut la couper, la vider et compter les accès. */
+class FakeSource(@Volatile var archive: File?) : TransitSource {
+    @Volatile var online = true
+    @Volatile var realtime: () -> ByteArray = { throw IOException("temps réel coupé") }
+    private val timetableCount = AtomicInteger()
+    private val realtimeCount = AtomicInteger()
+    val timetableDownloads get() = timetableCount.get()
+    val realtimeDownloads get() = realtimeCount.get()
+
+    override fun fetchRealtime(): ByteArray {
+        if (!online) throw IOException("hors connexion")
+        realtimeCount.incrementAndGet()
+        return realtime()
+    }
+
+    override fun downloadTimetable(target: File, known: Validators?): Validators? {
+        if (!online) throw IOException("hors connexion")
+        timetableCount.incrementAndGet()
+        if (known != null) return null
+        (archive ?: throw IOException("Réponse HTTP 500")).copyTo(target, overwrite = true)
+        return Validators("v1", null)
+    }
+
+    companion object {
+        /** Trams circulant en ce moment même, pour les tests qui utilisent l'horloge du système. */
+        fun runningNow(): FakeSource {
+            val start = Instant.now().truncatedTo(ChronoUnit.MINUTES)
+            val today = start.atZone(PARIS).toLocalDate()
+            val north = FakeGtfs.north("N1", departure(start, today, minutesFromNow = 6))
+            val south = FakeGtfs.south("S1", departure(start, today, minutesFromNow = 9))
+            fun day(offset: Long) = today.plusDays(offset).format(DateTimeFormatter.BASIC_ISO_DATE)
+            val calendar = "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n" +
+                "WEEK,1,1,1,1,1,1,1,${day(-2)},${day(30)}\n"
+            val source = FakeSource(
+                FakeGtfs.archive(
+                    north, south,
+                    overrides = mapOf("calendar.txt" to calendar, "calendar_dates.txt" to "service_id,date,exception_type\n"),
+                ),
+            )
+            source.realtime = {
+                FakeFeed.bytes(
+                    Instant.now(),
+                    FakeFeed.trip("N1", FakeFeed.stop(sequence = 3, departure = start + Duration.ofMinutes(7)), date = today),
+                )
+            }
+            return source
+        }
+
+        /** Heure de départ du terminus pour un passage à Danton-Rauseo dans [minutesFromNow] minutes. */
+        private fun departure(now: Instant, today: LocalDate, minutesFromNow: Long): String {
+            val atStop = Duration.between(today.atStartOfDay(PARIS).toInstant(), now).toMinutes() + minutesFromNow
+            // Danton est le deuxième arrêt vers le sud (dix minutes) et le troisième vers le nord (vingt).
+            val start = maxOf(0, atStop - if (minutesFromNow == 6L) 20 else 10)
+            return "%02d:%02d".format(start / 60, start % 60)
+        }
+    }
+}
+
+/** L'application réelle, alimentée par des données simulées. */
+class TestTramApp : TramApp() {
+    public override val source: FakeSource by lazy { FakeSource.runningNow() }
+}

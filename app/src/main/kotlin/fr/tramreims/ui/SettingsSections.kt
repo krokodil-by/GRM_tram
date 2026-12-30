@@ -2,6 +2,7 @@ package fr.tramreims.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -109,7 +110,7 @@ private fun LiveSection(access: Access, live: Boolean, actions: MainActions) {
         Paragraph(stringResource(R.string.live_text))
         if (live && !access.notifications) {
             Paragraph(stringResource(R.string.notifications_denied))
-            TextButton(onClick = actions::allowNotifications) { Text(stringResource(R.string.notifications_allow)) }
+            LinkButton(stringResource(R.string.notifications_allow), actions::allowNotifications)
         }
     }
 }
@@ -120,15 +121,11 @@ private fun LocationSection(access: Access, live: Boolean, actions: MainActions)
         Paragraph(stringResource(R.string.location_privacy))
         if (!access.backgroundLocation) {
             Paragraph(stringResource(if (live) R.string.location_background_live else R.string.location_background_text))
-            TextButton(onClick = actions::allowBackgroundLocation) {
-                Text(stringResource(R.string.location_background_allow))
-            }
+            LinkButton(stringResource(R.string.location_background_allow), actions::allowBackgroundLocation)
         }
         if (!access.preciseLocation) {
             Paragraph(stringResource(R.string.location_precise_text))
-            TextButton(onClick = actions::allowPreciseLocation) {
-                Text(stringResource(R.string.location_precise_allow))
-            }
+            LinkButton(stringResource(R.string.location_precise_allow), actions::allowPreciseLocation)
         }
     }
 }
@@ -142,6 +139,11 @@ private fun Section(title: String?, content: @Composable () -> Unit) {
         content()
     }
 }
+
+/** Bouton discret, aligné sur le texte qu'il complète. */
+@Composable
+private fun LinkButton(text: String, onClick: () -> Unit) =
+    TextButton(onClick, contentPadding = PaddingValues(vertical = 8.dp)) { Text(text) }
 
 @Composable
 private fun Paragraph(text: String) =

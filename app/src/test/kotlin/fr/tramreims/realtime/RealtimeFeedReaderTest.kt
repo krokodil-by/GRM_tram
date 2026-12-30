@@ -75,6 +75,20 @@ class RealtimeFeedReaderTest {
     }
 
     @Test
+    fun `la version enregistrée est réduite au tram et relisible`() {
+        val bus = Array(50) { index -> FakeFeed.trip("BUS$index", FakeFeed.stop(sequence = 1, departure = now)) }
+        val bytes = FakeFeed.bytes(now, FakeFeed.trip("T1", FakeFeed.stop(sequence = 2, departure = now)), *bus)
+        val reader = RealtimeFeedReader { trip, _ -> trip == "T1" }
+        val compact = reader.read(bytes).compact
+        assertTrue(compact.size < bytes.size / 10)
+
+        val reread = reader.read(compact)
+        assertEquals(now, reread.timestamp)
+        assertEquals(now, reread.trips.single().stopTimes.single().event?.time)
+        assertEquals(1, GtfsRealtime.FeedMessage.parseFrom(compact).entityCount)
+    }
+
+    @Test
     fun `rejette un flux tronqué, vide ou qui n'est pas du protobuf`() {
         val bytes = FakeFeed.bytes(now, FakeFeed.trip("T1", FakeFeed.stop(sequence = 2, departure = now)))
         val reader = RealtimeFeedReader { _, _ -> true }

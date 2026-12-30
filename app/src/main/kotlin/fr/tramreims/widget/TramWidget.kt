@@ -43,9 +43,15 @@ class TramWidget : AppWidgetProvider() {
             return manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(provider(context), null, null)
         }
 
-        /** Aperçu réel dans les sélecteurs de widgets du lanceur et de l'écran de verrouillage. */
+        /**
+         * Montre de vrais horaires dans les sélecteurs de widgets du lanceur et de l'écran de
+         * verrouillage. Android limite ces publications : une seule suffit.
+         */
         fun publishPreview(context: Context, state: TramState) {
-            AppWidgetManager.getInstance(context).setWidgetPreview(
+            if (state.board?.destinations.isNullOrEmpty()) return
+            val manager = AppWidgetManager.getInstance(context)
+            if (manager.getWidgetPreview(provider(context), null, WIDGET_CATEGORY_KEYGUARD) != null) return
+            manager.setWidgetPreview(
                 provider(context),
                 WIDGET_CATEGORY_HOME_SCREEN or WIDGET_CATEGORY_KEYGUARD,
                 renderer(context).render(state, Instant.now(), countdown = true),

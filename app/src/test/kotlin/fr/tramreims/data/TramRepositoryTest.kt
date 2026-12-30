@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import fr.tramreims.FakeFeed
 import fr.tramreims.FakeGtfs
+import fr.tramreims.FakeSource
 import fr.tramreims.TUESDAY
 import fr.tramreims.at
 import fr.tramreims.engine.GeoPoint
@@ -14,11 +15,9 @@ import fr.tramreims.model.PassageStatus.SCHEDULED
 import fr.tramreims.model.TramStop.DANTON_RAUSEO
 import fr.tramreims.model.TramStop.GARE_CHAMPAGNE_TGV
 import java.io.File
-import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.time.InstantSource
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -39,7 +38,13 @@ import org.robolectric.annotation.Config
 class TramRepositoryTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val settings = Settings(context)
-    private val source = FakeSource()
+    private val source = FakeSource(
+        FakeGtfs.archive(
+            FakeGtfs.north("N1", "14:16"),
+            FakeGtfs.north("N2", "14:26"),
+            FakeGtfs.south("S1", "14:29"),
+        ),
+    )
     private val states = ArrayList<TramState>()
 
     private var now: Instant = at(TUESDAY, "14:32:00")
@@ -47,32 +52,6 @@ class TramRepositoryTest {
 
     private val nearDanton = GeoPoint(49.2712, 4.0220)
     private val nearGareTgv = GeoPoint(49.2166, 3.9970)
-
-    private class FakeSource : TransitSource {
-        var online = true
-        var realtime: () -> ByteArray = { throw IOException("temps réel coupé") }
-        var archive: File? = FakeGtfs.archive(
-            FakeGtfs.north("N1", "14:16"),
-            FakeGtfs.north("N2", "14:26"),
-            FakeGtfs.south("S1", "14:29"),
-        )
-        var timetableDownloads = 0
-        var realtimeDownloads = 0
-
-        override fun fetchRealtime(): ByteArray {
-            if (!online) throw IOException("hors connexion")
-            realtimeDownloads++
-            return realtime()
-        }
-
-        override fun downloadTimetable(target: File, known: Validators?): Validators? {
-            if (!online) throw IOException("hors connexion")
-            timetableDownloads++
-            if (known != null) return null
-            (archive ?: throw IOException("Réponse HTTP 500")).copyTo(target, overwrite = true)
-            return Validators("v1", null)
-        }
-    }
 
     private fun TestScope.repository() = TramRepository(
         settings = settings,

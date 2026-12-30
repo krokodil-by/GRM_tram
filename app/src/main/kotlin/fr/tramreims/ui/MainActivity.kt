@@ -60,9 +60,11 @@ class MainActivity : ComponentActivity(), MainActions {
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                app.repository.refresh(MAX_AGE)
+                TramWidget.publishPreview(this@MainActivity, app.repository.state.value)
                 while (true) {
-                    app.repository.refresh(MAX_AGE)
                     delay(RENDER_PERIOD.toMillis())
+                    app.repository.refresh(MAX_AGE)
                 }
             }
         }

@@ -9,6 +9,7 @@ import fr.tramreims.data.OfficialTransitSource
 import fr.tramreims.data.Settings
 import fr.tramreims.data.TimetableStore
 import fr.tramreims.data.TramRepository
+import fr.tramreims.data.TransitSource
 import fr.tramreims.engine.RefreshPolicy
 import fr.tramreims.location.LocationReader
 import fr.tramreims.widget.TramWidget
@@ -19,8 +20,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
 /** Assemble les composants de l'application, partagés par le widget, le service et l'écran principal. */
-class TramApp : Application() {
+open class TramApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Remplacée par des données fictives dans les tests. */
+    protected open val source: TransitSource by lazy { OfficialTransitSource(HttpClient(userAgent = "TramReims (Android)")) }
 
     val settings by lazy { Settings(this) }
     val location by lazy { LocationReader(this) }
@@ -28,7 +32,7 @@ class TramApp : Application() {
         TramRepository(
             settings = settings,
             store = TimetableStore(filesDir),
-            source = OfficialTransitSource(HttpClient(userAgent = "TramReims (Android)")),
+            source = source,
             locate = location::read,
             cacheDirectory = cacheDir,
             onState = { TramWidget.draw(this, it) },
