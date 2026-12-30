@@ -71,6 +71,8 @@ class MainActivity : ComponentActivity(), MainActions {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // La barre d'onglets se prolonge sous les boutons d'Android, sans le voile blanc que le système y ajoute.
+        window.isNavigationBarContrastEnforced = false
         TimetableJob.schedule(this)
         setContent {
             val state by app.repository.state.collectAsStateWithLifecycle()

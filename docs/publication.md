@@ -18,7 +18,7 @@ même service.
 ## 1. Avant l'envoi
 
 1. **Compte.** Ouvrir un [compte Play Console](https://support.google.com/googleplay/android-developer/answer/6112435?hl=fr) :
-   25 $ une seule fois, pièce d'identité demandée. Un compte personnel
+   25 $ une seule fois, avec une vérification d'identité. Un compte personnel
    [affiche publiquement](https://support.google.com/googleplay/android-developer/answer/13628312?hl=fr)
    le nom légal, le pays et une adresse électronique : en créer une dédiée à l'application.
 2. **Adresse de contact.** Inscrire cette adresse dans `contact_address`
