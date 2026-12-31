@@ -1,0 +1,6 @@
+• Les temps d'attente s'animent : les chiffres défilent, un horaire théorique devient temps réel sous vos yeux
+• Transitions fluides entre les onglets, les arrêts, les cartes et les panneaux ; retour par le geste d'Android
+• Boutons, cartes, étoile et interrupteurs répondent au toucher
+• Passage du clair au sombre sans clignotement
+• Widget : textes plus grands quand il y a de la place
+• Les animations se coupent avec le réglage d'accessibilité du téléphone

@@ -1,20 +1,31 @@
 package fr.tramreims.ui
 
-import androidx.compose.animation.animateContentSize
+import android.content.res.Resources
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -24,16 +35,26 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -43,6 +64,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,10 +74,12 @@ import fr.tramreims.data.TramState
 import fr.tramreims.engine.WaitTime
 import fr.tramreims.engine.Wording
 import fr.tramreims.model.DepartureBoard
+import fr.tramreims.model.Direction
 import fr.tramreims.model.DirectionPassages
 import fr.tramreims.model.Passage
 import fr.tramreims.model.PassageStatus
 import java.time.ZoneId
+import kotlin.math.floor
 import kotlinx.coroutines.launch
 
 /** Passages montrés sur une carte dépliée, et parmi eux sur une carte repliée. */
@@ -83,9 +107,20 @@ fun StopHeader(
 ) {
     val board = state.boardOf(stationId)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(1f).heightIn(min = 60.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            HeaderTitle(name)
-            if (board != null) SourceLabel(state, board)
+        Column(Modifier.weight(1f).heightIn(min = 60.dp)) {
+            // Un autre arrêt : son nom monte prendre la place du précédent.
+            AnimatedContent(
+                targetState = name,
+                transitionSpec = {
+                    (slideInVertically(Motion.component()) { it / 3 } + fadeIn(tween(Motion.VALUE, Motion.MICRO / 2, LinearOutSlowInEasing))) togetherWith
+                        (slideOutVertically(Motion.component()) { -it / 3 } + fadeOut(tween(Motion.MICRO))) using
+                        SizeTransform(clip = false) { _, _ -> Motion.component() }
+                },
+                label = "arrêt",
+            ) { HeaderTitle(it) }
+            AnimatedVisibility(board != null, enter = Motion.open, exit = Motion.close, label = "origine") {
+                if (board != null) SourceLabel(state, board)
+            }
         }
         RefreshButton(state.refreshing) { actions.refresh() }
     }
@@ -97,6 +132,7 @@ fun StopHeader(
     }
 }
 
+/** Actualisation : la flèche tourne tant que les horaires se font attendre. */
 @Composable
 private fun RefreshButton(refreshing: Boolean, onClick: () -> Unit) {
     val colors = IconButtonDefaults.filledIconButtonColors(
@@ -105,22 +141,83 @@ private fun RefreshButton(refreshing: Boolean, onClick: () -> Unit) {
         disabledContainerColor = Brand.headerButton,
         disabledContentColor = Brand.onHeaderButton,
     )
-    FilledIconButton(onClick, Modifier.size(52.dp), enabled = !refreshing, shape = Brand.plateShape, colors = colors) {
-        if (refreshing) {
-            CircularProgressIndicator(Modifier.size(24.dp), color = Brand.onHeaderButton, strokeWidth = 3.dp)
-        } else {
-            Icon(painterResource(R.drawable.ic_refresh), stringResource(R.string.refresh))
-        }
+    val interactions = rememberInteractions()
+    val haptics = LocalHapticFeedback.current
+    val pulse = LocalPulse.current
+    var taps by remember { mutableIntStateOf(0) }
+    val angle = rememberSpin(refreshing, taps)
+    // Animations réduites, la flèche ne tourne pas : c'est elle qui, estompée, montre l'actualisation en cours.
+    val presence = animateFloatAsState(if (refreshing) 0.6f else 1f, Motion.value(), label = "actualisation")
+    FilledIconButton(
+        onClick = {
+            taps++
+            haptics.tapped()
+            pulse?.emit()
+            onClick()
+        },
+        modifier = Modifier.onPlaced { pulse?.button = it }.pressed(interactions, Press.BUTTON).size(52.dp),
+        enabled = !refreshing,
+        shape = Brand.plateShape,
+        colors = colors,
+        interactionSource = interactions,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_refresh),
+            contentDescription = stringResource(if (refreshing) R.string.refreshing else R.string.refresh),
+            modifier = Modifier.graphicsLayer {
+                rotationZ = angle()
+                alpha = presence.value
+            },
+        )
     }
 }
+
+/**
+ * Angle d'une flèche qui s'élance dès l'appui ([taps]), tourne tant que [active] est vrai, puis finit son tour
+ * en ralentissant. Un tour au moins est complet : le geste se voit même si la réponse est immédiate.
+ */
+@Composable
+private fun rememberSpin(active: Boolean, taps: Int): () -> Float {
+    val angle = remember { mutableFloatStateOf(0f) }
+    var answered by remember { mutableIntStateOf(taps) }
+    LaunchedEffect(active, taps) {
+        val scale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
+        if (scale == 0f) return@LaunchedEffect
+        if (active) {
+            val start = withFrameMillis { it }
+            var last = start
+            val launched = angle.floatValue > 0f
+            while (true) {
+                withInfiniteAnimationFrameMillis { now ->
+                    val momentum = if (launched) 1f else ((now - start) / (Motion.COMPONENT * scale)).coerceAtMost(1f)
+                    angle.floatValue += momentum * (now - last) / (TURN * scale) * 360f
+                    last = now
+                }
+            }
+        }
+        if (angle.floatValue == 0f && answered == taps) return@LaunchedEffect
+        val end = (floor(angle.floatValue / 360f) + 1f) * 360f
+        animate(angle.floatValue, end, animationSpec = tween(TURN, easing = Motion.enter)) { value, _ -> angle.floatValue = value }
+        angle.floatValue = 0f
+        answered = taps
+    }
+    return angle::floatValue
+}
+
+/** Durée d'un tour de la flèche. */
+private const val TURN = 900
 
 /** Origine des horaires affichés : temps réel, avec l'heure d'actualisation, ou grille théorique. */
 @Composable
 private fun SourceLabel(state: TramState, board: DepartureBoard) {
     val live = board.realtimeAvailable
-    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-        PassageMark(live, 14.dp, Brand.onHeaderAccent)
-        Text(
+    Row(
+        modifier = Modifier.padding(top = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AnimatedContent(live, transitionSpec = { Motion.swap() }, label = "origine") { PassageMark(it, 14.dp, Brand.onHeaderAccent) }
+        FadingText(
             text = when {
                 live -> stringResource(
                     R.string.realtime_header,
@@ -138,10 +235,12 @@ private fun SourceLabel(state: TramState, board: DepartureBoard) {
 @Composable
 fun Refreshable(actions: MainActions, content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
     var pulled by remember { mutableStateOf(false) }
     PullToRefreshBox(
         isRefreshing = pulled,
         onRefresh = {
+            haptics.tapped()
             scope.launch {
                 pulled = true
                 actions.refresh().join()
@@ -152,19 +251,54 @@ fun Refreshable(actions: MainActions, content: @Composable () -> Unit) {
     )
 }
 
+/**
+ * Ce qu'une carte montre, prêt à afficher. Les horaires sont recalculés toutes les quelques secondes, mais une
+ * carte n'est recomposée que si l'un de ces textes change.
+ */
+@Immutable
+private data class DirectionView(
+    val direction: Direction,
+    /** Premier passage, sur la plaque ; null s'il n'y en a plus. */
+    val first: PassageView?,
+    val overview: List<Note>,
+    val passages: List<PassageView>,
+) {
+    val key = "${direction.line.id} ${direction.destination}"
+}
+
+@Immutable
+private data class PassageView(
+    val trip: String,
+    val wait: WaitTime,
+    val live: Boolean,
+    val cancelled: Boolean,
+    val clock: String,
+    val status: String,
+)
+
+/** Une ligne sous la destination, reconnue d'une fois sur l'autre par sa [key]. */
+@Immutable
+private data class Note(val key: String, val text: String, val error: Boolean = false)
+
 /** Prochains passages, une carte par ligne et destination ; toucher une carte la détaille. */
 @Composable
 fun Passages(board: DepartureBoard, zone: ZoneId) {
-    val wording = Wording(LocalResources.current, board.computedAt, zone)
+    val resources = LocalResources.current
+    val cards = remember(board, zone, resources) {
+        val writer = PassageWriter(resources, Wording(resources, board.computedAt, zone), board, zone)
+        board.directions.map(writer::view)
+    }
+    val arriving = rememberFirstAppearance()
     BoxWithConstraints {
-        val preferred = if (board.directions.size <= FEW_DIRECTIONS) PlateSize.LARGE else PlateSize.MEDIUM
-        val size = plateBeside(board, maxWidth, preferred)
-        Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-            board.directions.forEach { passages ->
-                key(passages.direction) {
-                    DirectionCard(passages, board, wording, zone, size ?: PlateSize.LARGE, stacked = size == null)
-                }
-            }
+        val preferred = if (cards.size <= FEW_DIRECTIONS) PlateSize.LARGE else PlateSize.MEDIUM
+        val size = plateBeside(cards.map { it.direction.destination }, maxWidth, preferred)
+        LivingColumn(cards, { it.key }) { card, index, _ ->
+            DirectionCard(
+                view = card,
+                size = size ?: PlateSize.LARGE,
+                stacked = size == null,
+                modifier = Modifier.arriving(index, arriving).padding(bottom = CARD_GAP),
+            )
         }
     }
 }
@@ -174,13 +308,13 @@ fun Passages(board: DepartureBoard, zone: ZoneId) {
  * petit écran ou très grands caractères : la plaque passe alors sous la destination.
  */
 @Composable
-private fun plateBeside(board: DepartureBoard, width: Dp, preferred: PlateSize): PlateSize? {
+private fun plateBeside(destinations: List<String>, width: Dp, preferred: PlateSize): PlateSize? {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.titleMedium
     val density = LocalDensity.current
     val scale = badgeScale
-    return remember(board, width, preferred, style, density, scale) {
-        val words = board.directions.flatMap { it.direction.destination.split(' ', '-') }.distinct()
+    return remember(destinations, width, preferred, style, density, scale) {
+        val words = destinations.flatMap { it.split(' ', '-') }.distinct()
         with(density) {
             val longest = words.maxOf { measurer.measure(it, style).size.width }.toDp()
             // Très agrandis, les autres textes rattraperaient une petite plaque : l'attente doit rester la plus visible.
@@ -191,148 +325,180 @@ private fun plateBeside(board: DepartureBoard, width: Dp, preferred: PlateSize):
 }
 
 @Composable
-private fun DirectionCard(
-    passages: DirectionPassages,
-    board: DepartureBoard,
-    wording: Wording,
-    zone: ZoneId,
-    size: PlateSize,
-    stacked: Boolean,
-) {
+private fun DirectionCard(view: DirectionView, size: PlateSize, stacked: Boolean, modifier: Modifier = Modifier) {
     var detailed by rememberSaveable { mutableStateOf(false) }
     val state = stringResource(if (detailed) R.string.detailed else R.string.folded)
-    val upcoming = passages.upcoming
-    val first = upcoming.firstOrNull()
+    val interactions = rememberInteractions()
+    val haptics = LocalHapticFeedback.current
+    val plate: (@Composable (Modifier) -> Unit)? = view.first?.let { first ->
+        { WaitPlate(first.wait, first.live, first.trip, size, it) }
+    }
     Surface(
-        onClick = { detailed = !detailed },
-        modifier = Modifier.fillMaxWidth().semantics { stateDescription = state },
+        onClick = {
+            detailed = !detailed
+            haptics.picked()
+        },
+        modifier = modifier.pressed(interactions, Press.CARD).fillMaxWidth().semantics { stateDescription = state },
         shape = Brand.cardShape,
         color = Brand.card,
+        interactionSource = interactions,
     ) {
-        Column(Modifier.animateContentSize().padding(dimensionResource(R.dimen.plate_inset))) {
-            // La plaque occupe toute la hauteur de la carte.
-            Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.padding(dimensionResource(R.dimen.plate_inset))) {
+            PlateRow(plate.takeIf { !stacked }) {
                 Row(
-                    modifier = Modifier.weight(1f).padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                    modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(13.dp),
                 ) {
-                    LineTile(passages.direction.line)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(passages.direction.destination, style = MaterialTheme.typography.titleMedium)
-                        if (!detailed) Overview(passages, upcoming, board, wording, zone)
+                    LineTile(view.direction.line)
+                    Column(Modifier.weight(1f)) {
+                        Text(view.direction.destination, style = MaterialTheme.typography.titleMedium)
+                        // Une carte dépliée dit la même chose plus en détail : l'aperçu lui cède la place.
+                        AnimatedVisibility(!detailed, enter = Motion.open, exit = Motion.close, label = "aperçu") {
+                            LivingColumn(view.overview, Note::key) { note, _, _ -> Overview(note) }
+                        }
                     }
                 }
-                if (first != null && !stacked) WaitPlate(first, wording, size, Modifier.fillMaxHeight())
             }
-            if (first != null && stacked) WaitPlate(first, wording, size, Modifier.fillMaxWidth())
-            if (detailed) {
-                Column(
-                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
+            if (stacked) plate?.invoke(Modifier.fillMaxWidth())
+            AnimatedVisibility(detailed, enter = Motion.open, exit = Motion.close, label = "détail") {
+                Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 10.dp)) {
                     HorizontalDivider(color = Brand.line)
-                    passages.passages.take(DETAILED_PASSAGES).forEach { PassageLine(it, wording, zone) }
+                    LivingColumn(view.passages, PassageView::trip) { passage, _, _ -> PassageLine(passage) }
                 }
             }
         }
     }
 }
 
-/** L'essentiel sur les passages d'une carte repliée : ponctualité du premier, suivants, suppressions. */
+/**
+ * Place [plate] à droite du contenu, sur toute sa hauteur, même pendant que celle-ci change : une rangée
+ * ordinaire se réglerait d'emblée sur la hauteur finale, et la carte sauterait.
+ */
 @Composable
-private fun Overview(
-    passages: DirectionPassages,
-    upcoming: List<Passage>,
-    board: DepartureBoard,
-    wording: Wording,
-    zone: ZoneId,
-) {
-    val first = upcoming.firstOrNull()
-    if (first != null) {
-        // Au-delà d'une heure, l'attente est déjà donnée sous forme d'heure.
-        val clock = clock(first, zone).takeIf { wording.wait(first).unit != null }
-        // Sans temps réel, l'en-tête annonce déjà que tout est théorique.
-        val status = status(first, wording).takeIf { board.realtimeAvailable || wording.isTomorrow(first) }
-        Detail(listOfNotNull(clock, status).joinToString(" · "))
+private fun PlateRow(plate: (@Composable (Modifier) -> Unit)?, content: @Composable () -> Unit) = Layout(
+    contents = listOf(content, { if (plate != null) plate(Modifier) }),
+) { (contents, plates), constraints ->
+    val beside = plates.firstOrNull()
+    val side = beside?.maxIntrinsicWidth(Constraints.Infinity) ?: 0
+    val texts = contents.first().measure(Constraints.fixedWidth(constraints.maxWidth - side))
+    val height = maxOf(texts.height, beside?.minIntrinsicHeight(side) ?: 0)
+    val shown = beside?.measure(Constraints.fixed(side, height))
+    layout(constraints.maxWidth, height) {
+        texts.placeRelative(0, (height - texts.height) / 2)
+        shown?.placeRelative(constraints.maxWidth - side, 0)
     }
-    val following = upcoming.take(PASSAGES).drop(1)
-    if (following.isNotEmpty()) {
-        // Un retour à la ligne ne doit pas séparer un nombre de son unité.
-        Detail(wording.following(following, announceTheoretical = board.realtimeAvailable).replace(" min", "\u00A0min"))
-    }
-    // Une suppression n'est signalée d'emblée que si elle concerne les passages montrés.
-    val horizon = upcoming.getOrNull(PASSAGES - 1)?.expected
-    passages.passages
-        .filter { it.status == PassageStatus.CANCELLED && (horizon == null || it.expected <= horizon) }
-        .take(PASSAGES)
-        .forEach { Detail("${clock(it, zone)} · ${status(it, wording)}", error = true) }
 }
 
 @Composable
-private fun Detail(text: String, error: Boolean = false) {
-    if (text.isEmpty()) return
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        fontWeight = if (error) FontWeight.SemiBold else null,
-        color = if (error) Brand.error else Brand.textSecondary,
-    )
-}
+private fun Overview(note: Note) = FadingText(
+    text = note.text,
+    modifier = Modifier.padding(top = 2.dp),
+    style = MaterialTheme.typography.bodyMedium.let { if (note.error) it.copy(fontWeight = FontWeight.SemiBold) else it },
+    color = if (note.error) Brand.error else Brand.textSecondary,
+)
 
 /** Attente, heure et état. Les colonnes suivent la taille des caractères ; faute de place, l'état passe dessous. */
 @Composable
-private fun PassageLine(passage: Passage, wording: Wording, zone: ZoneId) {
-    val live = passage.status == PassageStatus.REALTIME
-    val cancelled = passage.status == PassageStatus.CANCELLED
+private fun PassageLine(passage: PassageView) {
     val typography = MaterialTheme.typography
-    val wait = wording.wait(passage)
+    val ink = Brand.text
     val (waitWidth, clockWidth) = with(LocalDensity.current) { 74.sp.toDp() to 60.sp.toDp() }
     FlowRow(
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp).semantics(mergeDescendants = true) {},
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = if (cancelled) "—" else wait.toString(),
-            style = waitStyle(20.sp, live),
-            maxLines = 1,
-            modifier = Modifier.width(waitWidth),
-        )
-        Text(
-            text = if (wait.unit == null && !cancelled) "" else clock(passage, zone),
-            style = typography.bodyLarge,
-            textDecoration = if (cancelled) TextDecoration.LineThrough else null,
-            maxLines = 1,
-            modifier = Modifier.width(clockWidth),
-        )
+        Box(Modifier.width(waitWidth)) {
+            RollingText(
+                text = if (passage.cancelled) "—" else passage.wait.toString(),
+                style = waitStyle(20.sp, passage.live),
+                color = { ink },
+            )
+        }
+        Box(Modifier.width(clockWidth)) {
+            FadingText(
+                text = if (passage.wait.unit == null && !passage.cancelled) "" else passage.clock,
+                style = typography.bodyLarge.copy(textDecoration = if (passage.cancelled) TextDecoration.LineThrough else null),
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (!cancelled) PassageMark(live, 11.dp, Brand.text, Modifier.padding(end = 6.dp))
-            Text(
-                text = status(passage, wording),
+            if (!passage.cancelled) PassageMark(passage.live, 11.dp, Brand.text, Modifier.padding(end = 6.dp))
+            FadingText(
+                text = passage.status,
                 style = typography.bodyMedium,
-                color = if (cancelled) Brand.error else Brand.textSecondary,
+                color = if (passage.cancelled) Brand.error else Brand.textSecondary,
             )
         }
     }
 }
 
-private fun clock(passage: Passage, zone: ZoneId): String = WaitTime.clockTime(
-    if (passage.status == PassageStatus.CANCELLED) passage.scheduled ?: passage.expected else passage.expected,
-    zone,
-)
-
-@Composable
-private fun status(passage: Passage, wording: Wording): String {
-    val delay = passage.delayMinutes
-    val status = when (passage.status) {
-        PassageStatus.CANCELLED -> stringResource(R.string.cancelled)
-        PassageStatus.SCHEDULED -> stringResource(R.string.theoretical)
-        PassageStatus.REALTIME -> when {
-            passage.scheduled == null -> stringResource(R.string.realtime)
-            delay > 0 -> stringResource(R.string.late, delay)
-            delay < 0 -> stringResource(R.string.early, -delay)
-            else -> stringResource(R.string.on_time)
-        }
+/** Écrit les textes d'une carte à partir de ses passages. */
+private class PassageWriter(
+    private val resources: Resources,
+    private val wording: Wording,
+    private val board: DepartureBoard,
+    private val zone: ZoneId,
+) {
+    fun view(passages: DirectionPassages): DirectionView {
+        val upcoming = passages.upcoming
+        return DirectionView(
+            direction = passages.direction,
+            first = upcoming.firstOrNull()?.let(::view),
+            overview = overview(passages, upcoming),
+            passages = passages.passages.take(DETAILED_PASSAGES).map(::view),
+        )
     }
-    return if (wording.isTomorrow(passage)) "${stringResource(R.string.tomorrow)} · $status" else status
+
+    private fun view(passage: Passage) = PassageView(
+        // La même course revient chaque jour : son heure prévue la distingue de celle du lendemain.
+        trip = "${passage.tripId} ${passage.scheduled ?: ""}",
+        wait = wording.wait(passage),
+        live = passage.status == PassageStatus.REALTIME,
+        cancelled = passage.status == PassageStatus.CANCELLED,
+        clock = clock(passage),
+        status = status(passage),
+    )
+
+    /** L'essentiel sur les passages d'une carte repliée : ponctualité du premier, suivants, suppressions. */
+    private fun overview(passages: DirectionPassages, upcoming: List<Passage>): List<Note> = buildList {
+        val first = upcoming.firstOrNull()
+        if (first != null) {
+            // Au-delà d'une heure, l'attente est déjà donnée sous forme d'heure.
+            val clock = clock(first).takeIf { wording.wait(first).unit != null }
+            // Sans temps réel, l'en-tête annonce déjà que tout est théorique.
+            val status = status(first).takeIf { board.realtimeAvailable || wording.isTomorrow(first) }
+            add(Note("premier", listOfNotNull(clock, status).joinToString(" · ")))
+        }
+        val following = upcoming.take(PASSAGES).drop(1)
+        if (following.isNotEmpty()) {
+            // Un retour à la ligne ne doit pas séparer un nombre de son unité.
+            add(Note("suivants", wording.following(following, announceTheoretical = board.realtimeAvailable).replace(" min", "\u00A0min")))
+        }
+        // Une suppression n'est signalée d'emblée que si elle concerne les passages montrés.
+        val horizon = upcoming.getOrNull(PASSAGES - 1)?.expected
+        passages.passages
+            .filter { it.status == PassageStatus.CANCELLED && (horizon == null || it.expected <= horizon) }
+            .take(PASSAGES)
+            .forEach { add(Note(it.tripId, "${clock(it)} · ${status(it)}", error = true)) }
+    }.filter { it.text.isNotEmpty() }
+
+    private fun clock(passage: Passage): String = WaitTime.clockTime(
+        if (passage.status == PassageStatus.CANCELLED) passage.scheduled ?: passage.expected else passage.expected,
+        zone,
+    )
+
+    private fun status(passage: Passage): String {
+        val delay = passage.delayMinutes
+        val status = when (passage.status) {
+            PassageStatus.CANCELLED -> resources.getString(R.string.cancelled)
+            PassageStatus.SCHEDULED -> resources.getString(R.string.theoretical)
+            PassageStatus.REALTIME -> when {
+                passage.scheduled == null -> resources.getString(R.string.realtime)
+                delay > 0 -> resources.getString(R.string.late, delay)
+                delay < 0 -> resources.getString(R.string.early, -delay)
+                else -> resources.getString(R.string.on_time)
+            }
+        }
+        return if (wording.isTomorrow(passage)) "${resources.getString(R.string.tomorrow)} · $status" else status
+    }
 }

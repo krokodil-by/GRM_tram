@@ -12,6 +12,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,7 +29,10 @@ import fr.tramreims.model.Favorite
 /** Nom et directions d'un favori. Chaque changement est enregistré aussitôt. */
 @Composable
 fun FavoriteScreen(stationId: String, state: TramState, actions: MainActions, onBack: () -> Unit, onDelete: () -> Unit) {
-    val favorite = state.favorite(stationId) ?: return
+    // Supprimé, il reste affiché le temps que l'écran s'en aille.
+    val last = remember { arrayOfNulls<Favorite>(1) }
+    val favorite = state.favorite(stationId) ?: last[0] ?: return
+    last[0] = favorite
     SubScreen(onBack, stringResource(R.string.favorite_edit)) {
         Page {
             NameField(favorite) { actions.save(it) }

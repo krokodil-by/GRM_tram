@@ -1,6 +1,10 @@
 package fr.tramreims.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -17,7 +21,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,7 +43,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import fr.tramreims.R
@@ -130,10 +132,10 @@ private fun SearchField(query: String, typing: Boolean, onChange: (String) -> Un
         modifier = Modifier.fillMaxWidth().padding(top = 14.dp).focusRequester(focus),
         placeholder = { Text(stringResource(R.string.search_hint)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.padding(start = 8.dp)) },
-        trailingIcon = if (query.isEmpty()) {
-            null
-        } else {
-            { IconAction(R.drawable.ic_close, stringResource(R.string.search_clear)) { onChange("") } }
+        trailingIcon = {
+            AnimatedVisibility(query.isNotEmpty(), enter = fadeIn(Motion.value()) + scaleIn(Motion.glide()), exit = fadeOut(Motion.micro())) {
+                IconAction(R.drawable.ic_close, stringResource(R.string.search_clear)) { onChange("") }
+            }
         },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -152,30 +154,39 @@ private fun SearchField(query: String, typing: Boolean, onChange: (String) -> Un
 @Composable
 private fun AroundHeader(nearest: List<NearbyStation>, phone: PhoneState, actions: MainActions) {
     val around = phone.around
-    if (around is Around.Found && nearest.isNotEmpty()) {
-        Column {
-            Row(verticalAlignment = Alignment.Bottom) {
-                GroupTitle(stringResource(R.string.around), Modifier.weight(1f))
-                IconAction(R.drawable.ic_locate, stringResource(R.string.around_again), actions::lookAround)
-            }
-            // À deux kilomètres près, l'ordre des arrêts n'est qu'indicatif.
-            if (around.position.accuracy > ROUGH_ACCURACY && !phone.access.preciseLocation) {
-                Column(Modifier.padding(bottom = 12.dp)) {
-                    Group {
-                        item {
-                            Item(
-                                title = stringResource(R.string.location_rough),
-                                text = stringResource(R.string.around_rough),
-                                onClick = actions::allowPreciseLocation,
-                                trailing = { Chevron() },
-                            )
-                        }
+    val found = (around as? Around.Found)?.takeIf { nearest.isNotEmpty() }
+    AnimatedContent(found, transitionSpec = { Motion.swap() }, contentKey = { it != null }, label = "autour") {
+        if (it != null) AroundTitle(it, phone, actions) else AroundInvitation(around, phone, actions)
+    }
+}
+
+@Composable
+private fun AroundTitle(around: Around.Found, phone: PhoneState, actions: MainActions) {
+    Column {
+        Row(verticalAlignment = Alignment.Bottom) {
+            GroupTitle(stringResource(R.string.around), Modifier.weight(1f))
+            IconAction(R.drawable.ic_locate, stringResource(R.string.around_again), actions::lookAround)
+        }
+        // À deux kilomètres près, l'ordre des arrêts n'est qu'indicatif.
+        if (around.position.accuracy > ROUGH_ACCURACY && !phone.access.preciseLocation) {
+            Column(Modifier.padding(bottom = 12.dp)) {
+                Group {
+                    item {
+                        Item(
+                            title = stringResource(R.string.location_rough),
+                            text = stringResource(R.string.around_rough),
+                            onClick = actions::allowPreciseLocation,
+                            trailing = { Chevron() },
+                        )
                     }
                 }
             }
         }
-        return
     }
+}
+
+@Composable
+private fun AroundInvitation(around: Around?, phone: PhoneState, actions: MainActions) {
     val searching = around == Around.Searching
     Group {
         item {
@@ -196,11 +207,7 @@ private fun AroundHeader(nearest: List<NearbyStation>, phone: PhoneState, action
                     around == Around.NotFound && !phone.access.locationEnabled -> actions::openLocationSettings
                     else -> actions::lookAround
                 },
-                trailing = if (searching) {
-                    { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp) }
-                } else {
-                    { Chevron() }
-                },
+                trailing = { BusyMark(searching) { Chevron() } },
             )
         }
     }
@@ -216,9 +223,9 @@ private fun LazyItemScope.StationRow(
     onClick: () -> Unit,
     onStar: () -> Unit,
 ) {
-    CardPart(index, count, Modifier.animateItem()) {
+    CardPart(index, count, Modifier.animateItem(Motion.value(), Motion.glide(), Motion.micro())) {
         Row(
-            modifier = Modifier.clickable(role = Role.Button, onClick = onClick).padding(start = 16.dp, end = 6.dp),
+            modifier = Modifier.touchable(onClick = onClick).padding(start = 16.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

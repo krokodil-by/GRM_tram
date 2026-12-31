@@ -1,0 +1,6 @@
+• Waiting times come alive: digits roll, a scheduled departure turns into real time before your eyes
+• Smooth transitions between tabs, stops, cards and panels; Android's back gesture is supported
+• Buttons, cards, star and switches respond to your touch
+• Light to dark without a flash
+• Widget: larger text when there is room
+• Animations follow the phone's accessibility setting

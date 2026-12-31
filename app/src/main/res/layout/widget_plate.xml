@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Attente à droite d'une ligne : largeur et taille des chiffres viennent de WidgetRenderer. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/plate"
+    android:layout_width="wrap_content"
+    android:layout_height="match_parent"
+    android:layout_marginVertical="@dimen/widget_plate_inset"
+    android:background="@drawable/widget_plate"
+    android:gravity="center"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/wait"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textAppearance="@style/Widget.Tram.Wait"
+        android:textSize="28sp" />
+
+    <!-- Posée sur la même ligne que les chiffres, l'unité est surmontée des ondes ou de l'horloge. -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:baselineAlignedChildIndex="1"
+        android:orientation="vertical">
+
+        <!-- Toujours présent : le calcul de l'alignement oublie un voisin masqué. -->
+        <FrameLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+
+            <ImageView
+                android:id="@+id/realtime"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_realtime"
+                android:tint="@color/on_live" />
+
+            <ImageView
+                android:id="@+id/scheduled"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_schedule"
+                android:tint="@color/text" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/unit"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textAppearance="@style/Widget.Tram.Unit"
+            android:textSize="14sp" />
+    </LinearLayout>
+</LinearLayout>

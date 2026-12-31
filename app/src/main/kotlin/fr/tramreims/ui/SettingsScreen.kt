@@ -3,7 +3,6 @@ package fr.tramreims.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -25,7 +24,7 @@ fun SettingsScreen(state: TramState, phone: PhoneState, actions: MainActions, op
     header = { HeaderTitle(stringResource(R.string.settings)) },
 ) {
     Group {
-        item {
+        item("widget") {
             Item(
                 title = stringResource(R.string.widget_title),
                 text = stringResource(R.string.widget_summary),
@@ -34,7 +33,7 @@ fun SettingsScreen(state: TramState, phone: PhoneState, actions: MainActions, op
                 trailing = { Chevron() },
             )
         }
-        item {
+        item("suivi") {
             SwitchItem(
                 title = stringResource(R.string.live),
                 text = stringResource(R.string.live_summary),
@@ -44,7 +43,7 @@ fun SettingsScreen(state: TramState, phone: PhoneState, actions: MainActions, op
             )
         }
         if (phone.live && !phone.access.notifications) {
-            item {
+            item("notifications") {
                 Item(
                     title = stringResource(R.string.notifications_allow),
                     text = stringResource(R.string.notifications_denied),
@@ -95,7 +94,7 @@ private fun PositionGroup(phone: PhoneState, actions: MainActions) {
     val access = phone.access
     Group(stringResource(R.string.stop_nearest)) {
         if (!access.location) {
-            item {
+            item("position") {
                 Item(
                     title = stringResource(R.string.location_allow),
                     text = stringResource(R.string.location_text),
@@ -106,7 +105,7 @@ private fun PositionGroup(phone: PhoneState, actions: MainActions) {
             }
             return@Group
         }
-        item {
+        item("position") {
             Item(
                 title = stringResource(if (access.preciseLocation) R.string.location_precise else R.string.location_rough),
                 text = stringResource(if (access.preciseLocation) R.string.location_precise_text else R.string.location_rough_text),
@@ -116,7 +115,7 @@ private fun PositionGroup(phone: PhoneState, actions: MainActions) {
             )
         }
         if (!access.backgroundLocationOffered) {
-            item {
+            item("arrière-plan") {
                 Item(
                     title = stringResource(R.string.location_locked),
                     text = stringResource(R.string.location_locked_text),
@@ -124,7 +123,7 @@ private fun PositionGroup(phone: PhoneState, actions: MainActions) {
                 )
             }
         } else if (!access.backgroundLocation) {
-            item {
+            item("arrière-plan") {
                 Item(
                     title = stringResource(R.string.location_background_allow),
                     text = stringResource(if (phone.live) R.string.location_background_live else R.string.location_background_text),
@@ -144,7 +143,7 @@ private fun TimetableGroup(state: TramState, actions: MainActions) {
     val locale = LocalConfiguration.current.locales[0]
     Group(stringResource(R.string.data_title)) {
         if (timetable != null) {
-            item {
+            item("horaires") {
                 val lastDay = timetable.lastDay?.let(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale)::format)
                 val lines = pluralStringResource(R.plurals.lines, timetable.lines.size, timetable.lines.size)
                 val stops = pluralStringResource(R.plurals.stops, timetable.stations.size, timetable.stations.size)
@@ -155,7 +154,7 @@ private fun TimetableGroup(state: TramState, actions: MainActions) {
                 )
             }
         }
-        item {
+        item("mise à jour") {
             val checkedAt = state.timetableCheckedAt?.atZone(state.zone)
             val checked = checkedAt?.let {
                 val day = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(it)
@@ -166,11 +165,7 @@ private fun TimetableGroup(state: TramState, actions: MainActions) {
                 text = if (state.timetableFailed) stringResource(R.string.data_failed) else checked,
                 icon = R.drawable.ic_update,
                 onClick = if (state.updatingTimetable) null else actions::updateTimetable,
-                trailing = if (state.updatingTimetable) {
-                    { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp) }
-                } else {
-                    null
-                },
+                trailing = { BusyMark(state.updatingTimetable) },
             )
         }
     }

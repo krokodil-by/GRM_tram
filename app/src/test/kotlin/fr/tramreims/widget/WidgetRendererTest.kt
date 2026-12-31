@@ -232,6 +232,27 @@ class WidgetRendererTest {
     }
 
     @Test
+    fun `deux destinations remplissent un grand widget, texte et pastille compris`() {
+        fun sizes(width: Float, height: Float): List<Float> {
+            val row = rows(render(Samples.danton, SizeF(width, height))).first()
+            return listOf(R.id.destination, R.id.detail, R.id.wait).map { row.findViewById<TextView>(it).textSize } +
+                row.findViewById<View>(R.id.line).width.toFloat()
+        }
+        for ((small, large) in sizes(360f, 178f).zip(sizes(360f, 240f))) assertTrue("$small puis $large", large > small)
+        // Étroit mais haut, le widget donne aussi sa place à l'attente.
+        assertTrue(sizes(180f, 240f)[2] > 1.5f * sizes(180f, 178f)[2])
+    }
+
+    @Test
+    fun `le système n'a jamais plus de seize gabarits à choisir`() {
+        // Au-delà, Android refuse le widget entier.
+        for (rows in 1..12) for (scale in listOf(1f, 2f)) {
+            val directions = (1..rows).map { Samples.passages(Direction(Samples.busU5, "Destination $it"), it, it + 15) }
+            render(Samples.hub.copy(board = Samples.hub.board!!.copy(directions = directions)), lockScreen, fontScale = scale)
+        }
+    }
+
+    @Test
     fun `l'aperçu du sélecteur de widgets se dessine sans l'application`() {
         for (night in listOf(false, true)) {
             val configuration = Configuration(context.resources.configuration).apply {
@@ -268,6 +289,10 @@ class WidgetRendererTest {
             Triple("etroit_theorique", Samples.dantonTheoreticalFirst, SizeF(180f, 160f)),
             Triple("moyen", Samples.theoretical, SizeF(300f, 190f)),
             Triple("etroit_1", Samples.danton, SizeF(180f, 100f)),
+            Triple("etroit_haut", Samples.danton, SizeF(180f, 260f)),
+            Triple("etroit_unique", Samples.gareTgv, SizeF(180f, 178f)),
+            Triple("theorique_haut", Samples.theoretical, SizeF(360f, 260f)),
+            Triple("unique_geant", Samples.theoretical.copy(display = Display(rows = 1)), SizeF(400f, 420f)),
         )
         for (scale in listOf(1.3f, 2f)) {
             save(render(Samples.hub, lockScreen, fontScale = scale), "police_${(scale * 100).toInt()}", night = false)

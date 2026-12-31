@@ -7,6 +7,7 @@ import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -25,11 +26,13 @@ import androidx.activity.result.contract.ActivityResultContracts.RequestMultiple
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import fr.tramreims.R
 import fr.tramreims.live.LiveService
 import fr.tramreims.model.Display
 import fr.tramreims.model.Favorite
@@ -72,10 +75,7 @@ class MainActivity : ComponentActivity(), MainActions {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Le bandeau des écrans est foncé dans les deux thèmes : l'heure et les symboles d'Android y sont clairs.
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
-        // La barre d'onglets se prolonge sous les boutons d'Android, sans le voile blanc que le système y ajoute.
-        window.isNavigationBarContrastEnforced = false
+        drawSystemBars()
         TimetableJob.schedule(this)
         setContent {
             val state by app.repository.state.collectAsStateWithLifecycle()
@@ -92,6 +92,20 @@ class MainActivity : ComponentActivity(), MainActions {
                 }
             }
         }
+    }
+
+    /** Le thème clair ou sombre change sans recréer l'activité : [TramTheme] peut ainsi passer de l'un à l'autre en douceur. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        window.setBackgroundDrawable(getColor(R.color.page).toDrawable())
+        drawSystemBars()
+    }
+
+    /** Le bandeau des écrans est foncé dans les deux thèmes : l'heure et les symboles d'Android y sont clairs. */
+    private fun drawSystemBars() {
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
+        // La barre d'onglets se prolonge sous les boutons d'Android, sans le voile blanc que le système y ajoute.
+        window.isNavigationBarContrastEnforced = false
     }
 
     override fun onStart() {

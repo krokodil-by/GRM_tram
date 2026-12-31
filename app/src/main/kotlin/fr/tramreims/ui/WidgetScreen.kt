@@ -3,6 +3,8 @@ package fr.tramreims.ui
 import android.os.Build
 import android.util.SizeF
 import android.widget.FrameLayout
+import android.widget.RemoteViews
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -72,10 +74,33 @@ private fun WidgetPreview(state: TramState) {
             update = { frame ->
                 val board = state.board ?: return@AndroidView
                 val views = WidgetRenderer(frame.context).renderAt(size, state, board.computedAt, countdown = true)
-                frame.removeAllViews()
-                frame.addView(views.apply(frame.context, frame))
+                frame.show(views, state.preview)
             },
         )
+    }
+}
+
+/** Ce qui change l'allure du widget, et non les seuls horaires. */
+private val TramState.preview: Any
+    get() = listOf(display, favorite?.stationId, board?.directions?.map { it.direction })
+
+/** Met l'aperçu à jour sur place ou, si son contenu a changé, fond le nouveau par-dessus l'ancien. */
+private fun FrameLayout.show(views: RemoteViews, content: Any) {
+    val current = getChildAt(childCount - 1)
+    if (current?.tag == content) {
+        try {
+            return views.reapply(context, current)
+        } catch (_: RuntimeException) {
+            // Un autre gabarit : la vue est à refaire.
+        }
+    }
+    val next = views.apply(context, this)
+    next.tag = content
+    addView(next)
+    if (current == null) return
+    next.alpha = 0f
+    next.animate().alpha(1f).setDuration(Motion.COMPONENT.toLong()).withEndAction {
+        while (childCount > 0 && getChildAt(0) !== next) removeViewAt(0)
     }
 }
 
@@ -90,7 +115,7 @@ private fun ContentGroup(
     val choice = state.favorite?.let { state.directionChoice(it.stationId) }
     Group(stringResource(R.string.widget_content)) {
         if (state.favorites.size > 1 || choice != null) {
-            item {
+            item("arrêt") {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
                     Text(state.favorite?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,7 +127,7 @@ private fun ContentGroup(
                 }
             }
         }
-        item {
+        item("lignes") {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.display_rows), style = MaterialTheme.typography.titleMedium)
                 Choices(
@@ -113,7 +138,7 @@ private fun ContentGroup(
                 )
             }
         }
-        item {
+        item("suivant") {
             SwitchItem(
                 title = stringResource(R.string.display_second),
                 text = stringResource(R.string.display_second_text),
@@ -133,7 +158,9 @@ private fun HomeScreenGroup(actions: MainActions) {
     MainButton(stringResource(R.string.widget_add), Modifier.fillMaxWidth(), R.drawable.ic_add_home) {
         unsupported = !actions.addWidget()
     }
-    if (unsupported) Hint(stringResource(R.string.widget_add_unsupported))
+    AnimatedVisibility(unsupported, enter = Motion.open, exit = Motion.close, label = "indisponible") {
+        Hint(stringResource(R.string.widget_add_unsupported))
+    }
 }
 
 /**

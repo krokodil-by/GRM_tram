@@ -44,7 +44,7 @@ fun StopScreen(
                     state.timetable != null && station == null -> R.string.stop_removed
                     else -> state.emptyMessage(board?.directions.isNullOrEmpty(), board)
                 }
-                Board(state, board, message, actions)
+                Board(state, stationId, board, message, actions)
             }
         }
     }

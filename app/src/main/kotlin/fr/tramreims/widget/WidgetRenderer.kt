@@ -97,9 +97,6 @@ class WidgetRenderer(
         }
         private val rowHeight = if (sideBySide) body else body / count.coerceAtLeast(1)
 
-        /** La pastille d'une ligne est à égale distance des bords de sa carte, sans excès dans une carte haute. */
-        val inset = ((rowHeight * fontScale - GAP - TILE) / 2).coerceIn(MIN_INSET, MAX_INSET)
-
         /** Vrai si la mention du passage suivant tient sous l'attente. */
         val detailed = !cells || rowHeight >= DETAILED_CELL
 
@@ -107,11 +104,23 @@ class WidgetRenderer(
         val scale = when {
             hero && body >= HUGE_HERO -> Scale.HUGE_HERO
             hero -> if (body < LARGE_HERO) Scale.HERO else Scale.LARGE_HERO
-            cells -> Scale.CELL
+            // Très étroit, un widget peut quand même être haut : l'attente prend alors cette hauteur.
+            cells -> if (narrow && width >= LARGE_CELL_WIDTH && rowHeight >= LARGE_CELL) Scale.LARGE_CELL else Scale.CELL
             short || rowHeight < MEDIUM_ROW -> Scale.SMALL
             rowHeight < LARGE_ROW -> Scale.MEDIUM
             else -> Scale.LARGE
         }
+
+        /** Dans une carte haute, la destination et la pastille grandissent avec l'attente. */
+        val large = scale == Scale.LARGE || scale == Scale.HUGE_HERO
+        val tile = when (scale) {
+            Scale.LARGE -> 1.12f
+            Scale.HUGE_HERO -> 1.45f
+            else -> 1f
+        }
+
+        /** La pastille d'une ligne est à égale distance des bords de sa carte, sans excès dans une carte haute. */
+        val inset = ((rowHeight * fontScale - GAP - TILE * tile) / 2).coerceIn(MIN_INSET, MAX_INSET)
     }
 
     /** Tailles de l'attente, en sp. Elle domine toujours nettement le reste. */
@@ -122,6 +131,7 @@ class WidgetRenderer(
         val clock: Float,
     ) {
         CELL(26f, 13f, 20f),
+        LARGE_CELL(42f, 17f, 28f),
         SMALL(29f, 14f, 23f),
         MEDIUM(37f, 16f, 28f),
         LARGE(50f, 19f, 34f),
@@ -214,14 +224,15 @@ class WidgetRenderer(
     ): RemoteViews {
         val views = inflate(
             when {
-                frame.hero -> R.layout.widget_hero
+                frame.hero -> if (frame.large) R.layout.widget_hero_large else R.layout.widget_hero
                 frame.cells -> R.layout.widget_cell
+                frame.large -> R.layout.widget_row_large
                 else -> R.layout.widget_row
             },
         )
         val short = frame.short || frame.cells
         val destination = row.direction.destination
-        drawLine(views, row.direction.line)
+        drawLine(views, row.direction.line, frame.tile)
         if (!frame.hero) {
             views.setViewLayoutMargin(R.id.line, RemoteViews.MARGIN_START, frame.inset, TypedValue.COMPLEX_UNIT_DIP)
         }
@@ -277,13 +288,17 @@ class WidgetRenderer(
         return if (clocks) maxOf(minutes, 2.65f * dp(scale.clock) + CLOCK_MARK + PLATE_CHROME) else minutes
     }
 
-    private fun drawLine(views: RemoteViews, line: Line) {
+    private fun drawLine(views: RemoteViews, line: Line, scale: Float) {
+        views.setViewLayoutWidth(R.id.line, TILE_WIDTH * scale, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutHeight(R.id.line, TILE * scale, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutWidth(R.id.line_mode, MODE_ICON * scale, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutHeight(R.id.line_mode, MODE_ICON * scale, TypedValue.COMPLEX_UNIT_DIP)
         views.setColorStateList(R.id.line, "setBackgroundTintList", ColorStateList.valueOf(line.color))
         views.setImageViewResource(R.id.line_mode, line.mode.icon)
         views.setColorStateList(R.id.line_mode, "setImageTintList", ColorStateList.valueOf(line.textColor))
         views.setTextViewText(R.id.line_name, line.name)
         views.setTextColor(R.id.line_name, line.textColor)
-        views.setTextViewTextSize(R.id.line_name, TypedValue.COMPLEX_UNIT_DIP, if (line.name.length > 2) 12f else 15f)
+        views.setTextViewTextSize(R.id.line_name, TypedValue.COMPLEX_UNIT_DIP, scale * if (line.name.length > 2) 12f else 15f)
     }
 
     private fun inflate(@LayoutRes layout: Int) = RemoteViews(context.packageName, layout)
@@ -302,9 +317,11 @@ class WidgetRenderer(
         /** Ce qui n'est pas du texte sur une ligne, en dp : marges et pastille. */
         const val ROW_CHROME = 108f
 
-        /** Espace sous une carte, hauteur d'une pastille et distance au bord de la carte, en dp. */
+        /** Espace sous une carte, taille d'une pastille et distance au bord de la carte, en dp. */
         const val GAP = 3f
         const val TILE = 34f
+        const val TILE_WIDTH = 44f
+        const val MODE_ICON = 15f
         const val MIN_INSET = 4f
         const val MAX_INSET = 10f
 
@@ -329,6 +346,10 @@ class WidgetRenderer(
         const val MIN_CELL = 50f
         const val DETAILED_CELL = 66f
 
+        /** Cellule où deux grands chiffres et leur unité tiennent, en largeur puis en hauteur. */
+        const val LARGE_CELL_WIDTH = 56f
+        const val LARGE_CELL = 92f
+
         const val MAX_SIZES = 16
         const val MAX_WIDE_SIZES = 10
         const val MESSAGE_ID = 100
@@ -346,7 +367,7 @@ class WidgetRenderer(
             val wide = frames(WIDE, MIN_ROW, growth, MAX_WIDE_SIZES)
             val limit = (MAX_SIZES - wide.size) / 2
             return wide + frames(MEDIUM, MIN_ROW, growth, limit) +
-                frames(NARROW, MIN_CELL, listOf(DETAILED_CELL), limit)
+                frames(NARROW, MIN_CELL, listOf(DETAILED_CELL), limit - 1) + Frame(LARGE_CELL_WIDTH, maxOf(count, 1) * LARGE_CELL, count, fontScale)
         }
 
         fun palette(theme: Theme) = when (theme) {

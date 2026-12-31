@@ -237,6 +237,16 @@ Les couleurs et les formes sont définies une seule fois, dans `res/values/color
 `res/values/dimens.xml` : les écrans Compose et le widget y puisent tous les deux. `PaletteTest` vérifie
 les contrastes dans les deux thèmes.
 
+Les animations partent toutes de `ui/Motion.kt` : durées, courbes, ressorts, appui, réponse haptique,
+apparition des cartes et repère de sélection. Trois règles les encadrent :
+
+- une animation suit un geste ou un changement réel de valeur, jamais une simple actualisation ;
+- elle agit sur le dessin plutôt que sur la mise en page, et rien ne tourne en boucle hors chargement ;
+- elle suit l'échelle de durée d'Android : « Supprimer les animations » affiche aussitôt l'état final.
+
+Le widget n'est pas animé. Android le redessine d'un bloc, hors de l'application : sa stabilité et la
+batterie passent avant.
+
 Les textes sont en anglais dans `res/values` et en français dans `res/values-fr`.
 
 ## Tests
@@ -253,7 +263,8 @@ deux langues, et la notification. Certains s'exécutent aussi sur Android 12 et 
 
 `RealDataTest` compare l'application à un calcul indépendant sur un
 [extrait de données réelles](app/src/test/resources/donnees_reelles/LISEZMOI.md). Les aperçus du
-widget et des écrans sont enregistrés dans `app/build/apercus/`.
+widget et des écrans sont enregistrés dans `app/build/apercus/`. `MotionTest` y ajoute chaque animation,
+image par image (`film_*.png`), et `ReducedMotionTest` vérifie que tout reste immédiat sans animations.
 
 L'APK a aussi été essayé sur deux téléphones émulés, avec les données réelles :
 

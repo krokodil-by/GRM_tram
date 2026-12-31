@@ -1,5 +1,6 @@
 package fr.tramreims.ui
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -139,10 +142,19 @@ fun Directions(station: Station, favorite: Favorite, onChange: (Favorite) -> Uni
 
 @Composable
 private fun CheckRow(checked: Boolean, onChange: (Boolean) -> Unit, label: @Composable () -> Unit) {
+    val interactions = rememberInteractions()
+    val haptics = LocalHapticFeedback.current
+    // La direction choisie se détache des autres, en plus de sa case.
+    val tint by Brand.shade(Brand.soft.copy(alpha = if (checked) 0.55f else 0f))
     Row(
         modifier = Modifier
+            .toggleable(checked, interactions, LocalIndication.current, role = Role.Checkbox) {
+                haptics.toggled(it)
+                onChange(it)
+            }
+            .drawBehind { drawRect(tint) }
+            .pressed(interactions, Press.CARD)
             .fillMaxWidth()
-            .toggleable(checked, role = Role.Checkbox, onValueChange = onChange)
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -153,6 +165,6 @@ private fun CheckRow(checked: Boolean, onChange: (Boolean) -> Unit, label: @Comp
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) { label() }
-        Checkbox(checked, onCheckedChange = null)
+        Checkbox(checked, onCheckedChange = null, interactionSource = interactions)
     }
 }

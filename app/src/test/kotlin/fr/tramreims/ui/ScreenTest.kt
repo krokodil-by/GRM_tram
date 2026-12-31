@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -41,8 +42,11 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "fr-w448dp-h2400dp-xhdpi", application = Application::class)
 abstract class ScreenTest {
+    /** Vitesse des animations, comme la règlent les options d'accessibilité d'Android : 0 pour les supprimer. */
+    protected open val motionScale: Float get() = 1f
+
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createComposeRule(object : MotionDurationScale { override val scaleFactor get() = motionScale })
 
     protected var state by mutableStateOf(TramState())
     protected var phone by mutableStateOf(PhoneState())

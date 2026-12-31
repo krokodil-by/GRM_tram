@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Une destination dans une carte haute : les textes grandissent avec l'attente. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/row"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_marginBottom="@dimen/widget_gap"
+    android:layout_weight="1"
+    android:background="@drawable/widget_card"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="0dp"
+    android:paddingEnd="@dimen/widget_plate_inset">
+
+    <include layout="@layout/widget_line" />
+
+    <include layout="@layout/widget_texts_large" />
+
+    <include layout="@layout/widget_plate" />
+</LinearLayout>
