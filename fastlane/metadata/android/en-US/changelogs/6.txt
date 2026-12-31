@@ -2,3 +2,4 @@
 • Large waiting times on a plate: solid for real time, outlined for a scheduled departure
 • Redesigned screens, widget and icon; favourites, settings and widgets are kept
 • Colours no longer follow the phone's wallpaper
+• Fix: the app no longer closes on opening if Android refuses to start live tracking

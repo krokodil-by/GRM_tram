@@ -199,11 +199,12 @@ class BackgroundTest {
     }
 
     @Test
-    fun `au redémarrage, un refus d'Android ne fait pas planter l'application`() {
+    fun `un refus d'Android de lancer le suivi ne fait pas planter l'application`() {
         app.settings.live = true
         val refusing = object : ContextWrapper(app) {
             override fun startForegroundService(service: Intent?): ComponentName = throw IllegalStateException("refus")
         }
+        LiveService.start(refusing)
         BootReceiver().onReceive(refusing, Intent(Intent.ACTION_BOOT_COMPLETED))
         assertTrue("le réglage est conservé", app.settings.live)
     }

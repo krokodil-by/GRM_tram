@@ -2,3 +2,4 @@
 • Temps d'attente en grand sur une plaque : pleine en temps réel, en contour pour un horaire théorique
 • Écrans, widget et icône redessinés ; favoris, réglages et widgets conservés
 • Les couleurs ne suivent plus le fond d'écran du téléphone
+• Correction : l'application ne se ferme plus à l'ouverture si Android refuse de lancer le suivi en direct

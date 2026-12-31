@@ -152,8 +152,16 @@ class LiveService : Service() {
         var isTracking = false
             private set
 
+        /**
+         * Android refuse le lancement quand l'application n'est plus au premier plan : écran verrouillé
+         * pendant l'ouverture, téléphone lent à démarrer. La prochaine ouverture relancera le suivi.
+         */
         fun start(context: Context) {
-            context.startForegroundService(Intent(context, LiveService::class.java))
+            try {
+                context.startForegroundService(Intent(context, LiveService::class.java))
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "Suivi en direct non lancé : ${e.message}")
+            }
         }
 
         fun stop(context: Context) {
