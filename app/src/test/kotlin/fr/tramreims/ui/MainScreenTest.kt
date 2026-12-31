@@ -99,12 +99,12 @@ class MainScreenTest : ScreenTest() {
         title("Danton-Rauseo").assertExists()
         compose.onNodeWithText("Temps réel · 14:31").assertExists()
         compose.onNodeWithText("14:39 · retard de 2 min").assertExists()
-        compose.onNodeWithText("puis 19 min (théorique)").assertExists()
+        compose.onNodeWithText("puis 19\u00A0min (théorique)").assertExists()
         compose.onNodeWithText("14:51").assertDoesNotExist()
 
         compose.onNode(hasText("Gare Champagne TGV") and hasText("14:39 · retard de 2 min")).performClick()
         compose.onNodeWithText("14:51", substring = true).assertExists()
-        compose.onNodeWithText("puis 19 min (théorique)").assertDoesNotExist()
+        compose.onNodeWithText("puis 19\u00A0min (théorique)").assertDoesNotExist()
     }
 
     @Test
@@ -119,9 +119,9 @@ class MainScreenTest : ScreenTest() {
             ),
         )
         show(everyday.copy(board = board(SCHEDULED)))
-        compose.onNodeWithText("puis 17 min, 25 min (théoriques)").assertExists()
+        compose.onNodeWithText("puis 17\u00A0min, 25\u00A0min (théoriques)").assertExists()
         state = everyday.copy(board = board(REALTIME))
-        compose.onNodeWithText("puis 17 min, 25 min (théorique)").assertExists()
+        compose.onNodeWithText("puis 17\u00A0min, 25\u00A0min (théorique)").assertExists()
     }
 
     @Test
@@ -141,9 +141,9 @@ class MainScreenTest : ScreenTest() {
     @Test
     fun `choisit l'arrêt affiché, ici comme dans le widget`() {
         show(everyday)
-        compose.onNode(hasText("Arrêt le plus proche")).performClick()
+        compose.onNode(hasText("Le plus proche")).performClick()
         menu("Gare Champagne TGV").performClick()
-        compose.onNode(hasText("Arrêt le plus proche")).performClick()
+        compose.onNode(hasText("Le plus proche")).performClick()
         menu("Arrêt le plus proche").performClick()
         press("Actualiser")
         assertEquals(listOf("arrêt Gare Champagne TGV", "arrêt auto", "actualiser"), calls)
@@ -355,10 +355,10 @@ class MainScreenTest : ScreenTest() {
         show(Samples.noFavorite.copy(timetable = network, others = mapOf(FakeGtfs.DANTON to empty)))
         tab("Arrêts")
         button("Danton-Rauseo").performClick()
-        compose.onNodeWithText("Aucun passage prévu dans les prochaines 24 heures").assertExists()
+        compose.onNodeWithText("Aucun passage prévu dans les prochaines 24\u00A0heures").assertExists()
 
         state = state.copy(others = mapOf(FakeGtfs.DANTON to empty.copy(restricted = true)))
-        compose.onNodeWithText("Aucun passage prévu dans les prochaines 24 heures pour les directions choisies").assertExists()
+        compose.onNodeWithText("Aucun passage prévu dans les prochaines 24\u00A0heures pour les directions choisies").assertExists()
     }
 
     @Test

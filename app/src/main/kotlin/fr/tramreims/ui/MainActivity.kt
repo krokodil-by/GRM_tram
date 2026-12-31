@@ -7,6 +7,7 @@ import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -17,6 +18,7 @@ import android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
 import android.provider.Settings.ACTION_SETTINGS
 import android.provider.Settings.EXTRA_APP_PACKAGE
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
@@ -70,7 +72,8 @@ class MainActivity : ComponentActivity(), MainActions {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Le bandeau des écrans est foncé dans les deux thèmes : l'heure et les symboles d'Android y sont clairs.
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
         // La barre d'onglets se prolonge sous les boutons d'Android, sans le voile blanc que le système y ajoute.
         window.isNavigationBarContrastEnforced = false
         TimetableJob.schedule(this)

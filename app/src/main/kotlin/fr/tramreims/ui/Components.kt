@@ -11,34 +11,50 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -64,36 +80,106 @@ private val MAX_WIDTH = 640.dp
 /** Marge de part et d'autre du contenu. */
 val PAGE_MARGIN = 16.dp
 
-/** Espace entre deux éléments d'un groupe. */
-val GROUP_GAP = 3.dp
+private val HEADER_RADIUS = 28.dp
+
+/** Espace entre deux cartes. */
+val CARD_GAP = 8.dp
+
+/** Fond des pastilles de choix dans un bandeau, où la couleur des cartes ne conviendrait pas. */
+private val LocalChip = staticCompositionLocalOf<Color?> { null }
 
 /** Centre le contenu et limite sa largeur. */
-fun Modifier.pageWidth(): Modifier = widthIn(max = MAX_WIDTH).fillMaxWidth().padding(horizontal = PAGE_MARGIN)
-
-/** Écran défilant. */
 @Composable
-fun Page(content: @Composable ColumnScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.pageWidth().padding(bottom = 32.dp), content = content)
+fun Modifier.pageWidth(): Modifier = windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+    .widthIn(max = MAX_WIDTH)
+    .fillMaxWidth()
+    .padding(horizontal = PAGE_MARGIN)
+
+/** Écran défilant, en haut duquel [header] occupe un bandeau. */
+@Composable
+fun Page(header: (@Composable ColumnScope.() -> Unit)? = null, waves: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+    val scroll = rememberScrollState()
+    val scrolled by remember { derivedStateOf { scroll.value > 0 } }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (header != null) Header(waves, header)
+            Column(Modifier.pageWidth().padding(top = 14.dp, bottom = 32.dp), content = content)
+        }
+        // Le bandeau défile, mais l'heure et les symboles d'Android restent posés sur sa couleur.
+        if (header != null && scrolled) {
+            Box(Modifier.fillMaxWidth().background(Brand.header).windowInsetsPadding(WindowInsets.statusBars))
+        }
     }
 }
 
-/** Coins d'un élément de groupe : arrondis vers l'extérieur, presque droits vers ses voisins. */
-fun segment(index: Int, count: Int): Shape {
-    val top = if (index == 0) 24.dp else 6.dp
-    val bottom = if (index == count - 1) 24.dp else 6.dp
-    return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
+/**
+ * Bandeau vert pétrole du haut des écrans, prolongé sous l'heure du téléphone. Des ondes s'y propagent depuis
+ * son coin, où se trouve le bouton d'actualisation ; [waves] les retire sous une barre fixe, qui les couperait.
+ */
+@Composable
+fun Header(waves: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+    val color = Brand.onHeader.copy(alpha = if (waves) 0.055f else 0f)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(bottomStart = HEADER_RADIUS, bottomEnd = HEADER_RADIUS))
+            .background(Brand.header)
+            .drawBehind {
+                val center = Offset(size.width - 42.dp.toPx(), 78.dp.toPx())
+                for (radius in listOf(62, 104, 146)) drawCircle(color, radius.dp.toPx(), center, style = Stroke(16.dp.toPx()))
+            }
+            .windowInsetsPadding(WindowInsets.statusBars),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides Brand.onHeader, LocalChip provides Brand.onHeader.copy(alpha = 0.1f)) {
+            Column(Modifier.pageWidth().padding(horizontal = 4.dp).padding(top = 18.dp, bottom = 20.dp), content = content)
+        }
+    }
 }
 
-/** Éléments réunis en un seul bloc, à la manière des Paramètres d'Android. */
+/** Titre d'un onglet, dans son bandeau. */
+@Composable
+fun HeaderTitle(text: String) =
+    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+
+/** Écran secondaire : une barre fixe, puis son contenu. [joined] prolonge la barre par le bandeau de celui-ci. */
+@Composable
+fun SubScreen(
+    onBack: () -> Unit,
+    title: String? = null,
+    joined: Boolean = false,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable () -> Unit,
+) = Column {
+    TopBar(onBack, title, if (joined) 0.dp else HEADER_RADIUS, actions)
+    Box(Modifier.consumeWindowInsets(WindowInsets.statusBars).imePadding()) { content() }
+}
+
+/** Carte posée sur le fond de l'écran. */
+@Composable
+fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) =
+    Surface(modifier.fillMaxWidth(), Brand.cardShape, Brand.card, Brand.text, content = content)
+
+/** Partie [index] d'une carte qui en compte [count], séparée de la précédente par un filet. */
+@Composable
+fun CardPart(index: Int, count: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val top = if (index == 0) Brand.cardRadius else 0.dp
+    val bottom = if (index == count - 1) Brand.cardRadius else 0.dp
+    Surface(modifier.fillMaxWidth(), RoundedCornerShape(top, top, bottom, bottom), Brand.card, Brand.text) {
+        Box {
+            content()
+            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Brand.line)
+        }
+    }
+}
+
+/** Éléments réunis sur une même carte. */
 @Composable
 fun Group(title: String? = null, build: GroupScope.() -> Unit) {
     val items = GroupScope().apply(build).items
-    Column(verticalArrangement = Arrangement.spacedBy(GROUP_GAP)) {
+    Column {
         if (title != null) GroupTitle(title)
-        items.forEachIndexed { index, item ->
-            Surface(Modifier.fillMaxWidth(), segment(index, items.size), MaterialTheme.colorScheme.card, content = item)
-        }
+        items.forEachIndexed { index, item -> CardPart(index, items.size, content = item) }
     }
 }
 
@@ -108,10 +194,34 @@ class GroupScope {
 @Composable
 fun GroupTitle(text: String, modifier: Modifier = Modifier) = Text(
     text = text,
-    style = MaterialTheme.typography.titleSmall,
-    color = MaterialTheme.colorScheme.primary,
-    modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 24.dp, bottom = 6.dp).semantics { heading() },
+    style = MaterialTheme.typography.titleLarge,
+    modifier = modifier.padding(start = 8.dp, end = 8.dp, top = 26.dp, bottom = 10.dp).semantics { heading() },
 )
+
+/** Bouton principal : un seul par écran ou panneau. */
+@Composable
+fun MainButton(text: String, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, onClick: () -> Unit) = Button(
+    onClick = onClick,
+    modifier = modifier.heightIn(min = 54.dp),
+    shape = Brand.plateShape,
+    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
+) { ButtonContent(text, icon) }
+
+/** Bouton d'une action secondaire. */
+@Composable
+fun SoftButton(text: String, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, onClick: () -> Unit) = Button(
+    onClick = onClick,
+    modifier = modifier.heightIn(min = 48.dp),
+    shape = Brand.plateShape,
+    colors = ButtonDefaults.buttonColors(Brand.soft, Brand.onSoft),
+    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+) { ButtonContent(text, icon) }
+
+@Composable
+fun ButtonContent(text: String, @DrawableRes icon: Int?) {
+    if (icon != null) Icon(painterResource(icon), null, Modifier.padding(end = 10.dp).size(20.dp))
+    Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+}
 
 /** Élément de groupe : icône, titre, précision et, à droite, commande ou état. */
 @Composable
@@ -147,14 +257,14 @@ private fun ItemRow(modifier: Modifier, title: String, text: String?, icon: Int?
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) IconDisc(icon)
+        if (icon != null) IconTile(icon)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             if (text != null) {
                 Text(
                     text = text,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = Brand.textSecondary,
                 )
             }
         }
@@ -162,56 +272,58 @@ private fun ItemRow(modifier: Modifier, title: String, text: String?, icon: Int?
     }
 }
 
-/** Icône posée sur un disque de couleur. */
+/** Symbole posé sur une pastille de couleur. */
 @Composable
-fun IconDisc(@DrawableRes icon: Int, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Box(modifier.size(40.dp).background(colors.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(painterResource(icon), null, Modifier.size(22.dp), tint = colors.onSecondaryContainer)
-    }
+fun IconTile(@DrawableRes icon: Int) = Tile { Icon(painterResource(icon), null, Modifier.size(22.dp)) }
+
+@Composable
+fun Tile(content: @Composable () -> Unit) = Surface(shape = Brand.tileShape, color = Brand.soft, contentColor = Brand.onSoft) {
+    Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) { content() }
 }
 
 /** Choix en cours, que l'on touche pour en changer ; [description] dit ce que l'on choisit. */
 @Composable
 fun Chooser(@DrawableRes icon: Int, text: String, description: String, onClick: () -> Unit) {
-    val color = MaterialTheme.colorScheme.primary
     Row(
         modifier = Modifier
-            .heightIn(min = 48.dp)
-            .clip(CircleShape)
+            .minimumInteractiveComponentSize()
+            .clip(Brand.tileShape)
+            .background(LocalChip.current ?: Brand.soft)
             .clickable(role = Role.DropdownList, onClick = onClick)
-            .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .heightIn(min = 42.dp)
+            .padding(start = 9.dp, end = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(icon), null, Modifier.size(18.dp), tint = color)
-        Text(text, style = MaterialTheme.typography.titleSmall, color = color)
-        Icon(painterResource(R.drawable.ic_expand), description, Modifier.size(20.dp), tint = color)
+        Icon(painterResource(icon), null, Modifier.size(18.dp))
+        Text(text, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall)
+        Icon(painterResource(R.drawable.ic_expand), description, Modifier.size(18.dp))
     }
 }
 
 /** Choix exclusif entre quelques valeurs courtes. */
 @Composable
 fun <T> Choices(choices: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-        choices.forEachIndexed { index, choice ->
+    Row(Modifier.fillMaxWidth().background(Brand.page, Brand.plateShape).padding(4.dp)) {
+        choices.forEach { choice ->
             val text = label(choice)
-            ToggleButton(
-                checked = choice == selected,
-                onCheckedChange = { onSelect(choice) },
-                // Un mot prend deux fois la place d'un chiffre.
+            val chosen = choice == selected
+            Box(
                 modifier = Modifier
+                    // Un mot prend deux fois la place d'un chiffre.
                     .weight(if (text.length > 1) 2f else 1f)
-                    .heightIn(min = 48.dp)
-                    .semantics { role = Role.RadioButton },
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    choices.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-                contentPadding = PaddingValues(horizontal = 4.dp),
+                    .clip(Brand.tileShape)
+                    .background(if (chosen) Brand.live else Color.Transparent)
+                    .toggleable(chosen, role = Role.RadioButton, onValueChange = { onSelect(choice) })
+                    .heightIn(min = 48.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(text, maxLines = 1)
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (chosen) Brand.onLive else Brand.text,
+                    maxLines = 1,
+                )
             }
         }
     }
@@ -219,38 +331,42 @@ fun <T> Choices(choices: List<T>, selected: T, label: @Composable (T) -> String,
 
 /** Barre d'un écran secondaire : retour, titre éventuel et actions. */
 @Composable
-fun TopBar(onBack: () -> Unit, title: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun TopBar(onBack: () -> Unit, title: String?, radius: Dp, actions: @Composable RowScope.() -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(bottomStart = radius, bottomEnd = radius),
+        color = Brand.header,
+        contentColor = Brand.onHeader,
     ) {
-        FilledTonalIconButton(
-            onClick = onBack,
-            modifier = Modifier.padding(4.dp),
-            colors = IconButtonDefaults.filledTonalIconButtonColors(MaterialTheme.colorScheme.surfaceContainerHighest),
+        Row(
+            modifier = Modifier
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
+            IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack)
+            Text(
+                text = title.orEmpty(),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp).then(
+                    if (title != null) Modifier.semantics { heading() } else Modifier.clearAndSetSemantics {},
+                ),
+            )
+            actions()
         }
-        Text(
-            text = title.orEmpty(),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.weight(1f).padding(horizontal = 12.dp).then(
-                if (title != null) Modifier.semantics { heading() } else Modifier.clearAndSetSemantics {},
-            ),
-        )
-        actions()
     }
 }
 
 /** Étoile qui ajoute l'arrêt aux favoris, ou l'en retire. */
 @Composable
-fun Star(favorite: Boolean, onChange: () -> Unit) {
+fun Star(favorite: Boolean, color: Color = Brand.accent, onChange: () -> Unit) {
     IconToggleButton(
         checked = favorite,
         onCheckedChange = { onChange() },
         colors = IconButtonDefaults.iconToggleButtonColors(
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            checkedContentColor = MaterialTheme.colorScheme.primary,
+            contentColor = LocalContentColor.current,
+            checkedContentColor = color,
         ),
     ) {
         Icon(painterResource(if (favorite) R.drawable.ic_star_on else R.drawable.ic_star), stringResource(R.string.favorite))
@@ -262,7 +378,7 @@ fun IconAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit) =
     IconButton(onClick) { Icon(painterResource(icon), label) }
 
 /** Agrandissement des pastilles : au-delà, elles prendraient la place des textes. */
-private val badgeScale: Float
+val badgeScale: Float
     @Composable get() = LocalDensity.current.fontScale.coerceIn(1f, 1.3f)
 
 /** Grande pastille d'une ligne, comme dans le widget : mode de transport et nom, sur sa couleur officielle. */
@@ -272,8 +388,8 @@ fun LineTile(line: Line) {
     val scale = badgeScale
     Column(
         modifier = Modifier
-            .size(width = 50.dp * scale, height = 44.dp * scale)
-            .background(Color(line.color), RoundedCornerShape(14.dp))
+            .size(width = 50.dp * scale, height = 46.dp * scale)
+            .background(Color(line.color), Brand.tileShape)
             .clearAndSetSemantics { contentDescription = spoken },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -319,6 +435,7 @@ private fun LineName(line: Line, size: Dp) = with(LocalDensity.current) {
 fun LineBadges(lines: List<Line>) = FlowRow(
     horizontalArrangement = Arrangement.spacedBy(4.dp),
     verticalArrangement = Arrangement.spacedBy(4.dp),
+    itemVerticalAlignment = Alignment.CenterVertically,
 ) {
     lines.forEach { LineBadge(it) }
 }
@@ -326,12 +443,7 @@ fun LineBadges(lines: List<Line>) = FlowRow(
 /** Encadré coloré : une invitation ou ce qui manque pour profiter d'une fonction. */
 @Composable
 fun Notice(@DrawableRes icon: Int, title: String, text: String, actions: @Composable RowScope.() -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
+    Surface(Modifier.fillMaxWidth(), Brand.cardShape, Brand.soft, Brand.onSoft) {
         Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 8.dp)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -352,7 +464,7 @@ fun Notice(@DrawableRes icon: Int, title: String, text: String, actions: @Compos
 fun Hint(text: String, modifier: Modifier = Modifier, align: TextAlign? = null) = Text(
     text = text,
     style = MaterialTheme.typography.bodyMedium,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    color = Brand.textSecondary,
     textAlign = align,
     modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp),
 )

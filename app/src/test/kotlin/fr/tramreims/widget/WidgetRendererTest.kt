@@ -96,7 +96,7 @@ class WidgetRendererTest {
 
         val light = background(Theme.SYSTEM, night = false)
         val dark = background(Theme.SYSTEM, night = true)
-        assertTrue(Color.luminance(light) > 0.7f && Color.luminance(dark) < 0.1f)
+        assertTrue(Color.luminance(light) > 0.6f && Color.luminance(dark) < 0.1f)
         for (night in listOf(false, true)) {
             assertEquals(light, background(Theme.LIGHT, night))
             assertEquals(dark, background(Theme.DARK, night))
@@ -105,12 +105,12 @@ class WidgetRendererTest {
 
     @Test
     fun `les textes ressortent nettement sur le fond, dans tous les thèmes`() {
-        for (state in listOf(Samples.danton, Samples.theoretical)) for (theme in Theme.entries) for (night in listOf(false, true)) {
-            val view = render(state.copy(display = Display(theme = theme)), lockScreen, night = night)
+        for (state in listOf(Samples.danton, Samples.theoretical, Samples.noTimetable)) for (theme in Theme.entries) for (night in listOf(false, true)) for (size in listOf(lockScreen, SizeF(180f, 230f))) {
+            val view = render(state.copy(display = Display(theme = theme)), size, night = night)
             for (text in visible(view).filterIsInstance<TextView>().filter { it.id != R.id.line_name }) {
-                // Un passage est écrit sur sa carte, l'en-tête sur le fond du widget.
+                // Une attente est écrite sur sa plaque si elle est pleine, le reste sur la carte, le bandeau ou le fond.
                 val behind = generateSequence<View>(text) { it.parent as? View }
-                    .first { it.id == R.id.row || it.id == android.R.id.background }
+                    .first { it.id in setOf(R.id.row, R.id.header, android.R.id.background) || it.id == R.id.plate && filled(it) }
                     .backgroundTintList!!.defaultColor
                 val contrast = LineColors.contrast(text.currentTextColor, behind)
                 assertTrue("« ${text.text} » $theme $night : $contrast", contrast >= 4.5)
@@ -182,6 +182,14 @@ class WidgetRendererTest {
     }
 
     @Test
+    fun `les plus longs noms du réseau restent entiers, avec les attentes les plus larges`() {
+        for (width in listOf(180f, 220f, 280f, 330f, 360f, 400f)) for (height in listOf(100f, 178f, 240f, 330f)) {
+            // Dans le plus petit widget, seul le nom de l'arrêt peut être abrégé : il est connu, et peut être raccourci.
+            assertComplete(render(Samples.longNames, SizeF(width, height)), "$width x $height", stop = width >= 220f)
+        }
+    }
+
+    @Test
     fun `aucun texte n'est tronqué sur l'écran de verrouillage quand la police est agrandie`() {
         for (state in listOf(Samples.danton, Samples.theoretical, Samples.dantonPartialServices, Samples.nightWithRealtime, Samples.hub)) {
             for (scale in listOf(0.85f, 1.15f, 1.3f, 1.5f, 1.8f, 2f)) {
@@ -190,8 +198,8 @@ class WidgetRendererTest {
         }
     }
 
-    private fun assertComplete(view: View, case: String) {
-        for (text in visible(view).filterIsInstance<TextView>()) {
+    private fun assertComplete(view: View, case: String, stop: Boolean = true) {
+        for (text in visible(view).filterIsInstance<TextView>().filter { stop || it.id != R.id.stop }) {
             val ellipsized = text.layout.lineCount > 0 && text.layout.getEllipsisCount(0) > 0
             assertTrue("« ${text.text} » tronqué : $case", !ellipsized)
             assertTrue("« ${text.text} » coupé en hauteur : $case", text.height >= text.layout.height)
@@ -242,6 +250,10 @@ class WidgetRendererTest {
     fun `dessine une planche de tous les états`() {
         val cases = listOf(
             Triple("danton", Samples.danton, lockScreen),
+            Triple("longs", Samples.longNames, lockScreen),
+            Triple("longs_etroit", Samples.longNames, SizeF(180f, 290f)),
+            Triple("longs_moyen", Samples.longNames, SizeF(280f, 240f)),
+            Triple("unique_haut", Samples.gareTgv, SizeF(360f, 330f)),
             Triple("pole", Samples.hub, lockScreen),
             Triple("pole_haut", Samples.hub, SizeF(360f, 320f)),
             Triple("partiels", Samples.dantonPartialServices, lockScreen),
@@ -314,6 +326,8 @@ class WidgetRendererTest {
         view is ViewGroup -> listOf(view) + (0 until view.childCount).flatMap { visible(view.getChildAt(it)) }
         else -> listOf(view)
     }
+
+    private fun filled(plate: View) = shadowOf(plate.background).createdFromResId == R.drawable.widget_plate
 
     private fun rows(view: View): List<View> = visible(view).filter { it.id == R.id.row }
 

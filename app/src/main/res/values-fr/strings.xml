@@ -26,8 +26,8 @@
     <string name="loading">Chargement des horaires…</string>
     <string name="no_timetable">Horaires indisponibles : une connexion Internet est nécessaire la première fois.</string>
     <string name="timetable_expired">Horaires enregistrés périmés : une connexion Internet est nécessaire.</string>
-    <string name="no_departure">Aucun passage prévu dans les prochaines 24 heures</string>
-    <string name="no_departure_chosen">Aucun passage prévu dans les prochaines 24 heures pour les directions choisies</string>
+    <string name="no_departure">Aucun passage prévu dans les prochaines 24\u00A0heures</string>
+    <string name="no_departure_chosen">Aucun passage prévu dans les prochaines 24\u00A0heures pour les directions choisies</string>
     <string name="no_favorite">Aucun arrêt favori : en ajouter un depuis l\'application.</string>
     <string name="stop_removed">Cet arrêt ne figure plus dans les horaires du réseau.</string>
     <string name="retry">Réessayer</string>
@@ -56,6 +56,7 @@
 
     <!-- Arrêt affiché -->
     <string name="stop_nearest">Arrêt le plus proche</string>
+    <string name="stop_nearest_short">Le plus proche</string>
     <string name="stop_automatic">Choix automatique</string>
     <string name="stop_pinned">Arrêt épinglé</string>
     <string name="stop_choose">Choisir l\'arrêt affiché</string>

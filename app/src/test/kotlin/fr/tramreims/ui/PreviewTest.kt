@@ -25,14 +25,14 @@ class PreviewTest : ScreenTest() {
     fun `première ouverture`() = preview("bienvenue", Samples.noFavorite.copy(timetable = network))
 
     @Test
-    fun `première ouverture, sombre et hors connexion`() =
-        preview("bienvenue_sombre", Samples.noFavorite.copy(timetableFailed = true), night = true)
+    fun `première ouverture, hors connexion`() =
+        preview("hors_connexion", Samples.noFavorite.copy(timetableFailed = true))
 
     @Test
-    fun passages() = preview("passages_clair", incident, PhoneState(granted))
+    fun passages() = preview("passages", incident, PhoneState(granted))
 
     @Test
-    fun `passages détaillés, sombre`() = preview("passages_sombre", incident, PhoneState(Access()), night = true) {
+    fun `passages détaillés`() = preview("passages_detailles", incident, PhoneState(Access())) {
         compose.onNode(hasText("Neufchâtel") and hasText("14:41 · supprimé", substring = true)).performClick()
     }
 
@@ -41,6 +41,19 @@ class PreviewTest : ScreenTest() {
 
     @Test
     fun `invitation à poser le widget`() = preview("passages_invitation", everyday, PhoneState(granted, suggestWidget = true))
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `très grands caractères`() = preview("passages_grands", incident, fontScale = 2f)
+
+    @Test
+    fun `noms longs`() = preview("passages_longs", Samples.longNames.copy(timetable = network))
+
+    @Test
+    fun `aucun passage`() = preview(
+        "passages_aucun",
+        everyday.copy(board = everyday.board!!.copy(directions = emptyList())),
+    )
 
     @Test
     fun `temps réel indisponible`() = preview("passages_theoriques", Samples.theoretical.copy(timetable = network))
@@ -53,7 +66,7 @@ class PreviewTest : ScreenTest() {
     ) { tab("Arrêts") }
 
     @Test
-    fun `arrêts, avant la recherche, sombre`() = preview("arrets_sombre", everyday, night = true) { tab("Arrêts") }
+    fun `arrêts, avant la recherche`() = preview("arrets_tous", everyday) { tab("Arrêts") }
 
     @Test
     fun `un arrêt`() = preview("arret", everyday.copy(others = mapOf("151784" to Samples.hub.board!!))) {
@@ -67,7 +80,7 @@ class PreviewTest : ScreenTest() {
     }
 
     @Test
-    fun `directions, sombre`() = preview("directions_sombre", incident, night = true) {
+    fun `toutes les directions`() = preview("directions_toutes", incident) {
         button("Toutes les directions").performClick()
     }
 
@@ -81,7 +94,7 @@ class PreviewTest : ScreenTest() {
     fun `une seule direction`() = preview("direction_unique", oneDirection)
 
     @Test
-    fun `un favori`() = preview("favori", everyday, night = true) {
+    fun `un favori`() = preview("favori", everyday) {
         tab("Arrêts")
         field().performTextInput("danton")
         button("Danton-Rauseo").performClick()
@@ -100,7 +113,7 @@ class PreviewTest : ScreenTest() {
     }
 
     @Test
-    fun `à propos`() = preview("a_propos", everyday, night = true) {
+    fun `à propos`() = preview("a_propos", everyday) {
         tab("Réglages")
         button("À propos").performScrollTo().performClick()
     }
@@ -124,12 +137,19 @@ class PreviewTest : ScreenTest() {
         name: String,
         state: TramState,
         phone: PhoneState = PhoneState(granted),
-        night: Boolean = false,
+        fontScale: Float = 1f,
         navigate: () -> Unit = {},
     ) {
-        show(state, phone, night)
+        show(state, phone, fontScale)
         navigate()
-        compose.waitForIdle()
+        for (theme in listOf("clair", "sombre")) {
+            night = theme == "sombre"
+            compose.waitForIdle()
+            save("${name}_$theme")
+        }
+    }
+
+    private fun save(name: String) {
         val image = compose.onAllNodes(isRoot()).onFirst().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, true)
         // Un panneau est une fenêtre à part, posée sur l'écran.
         val panels = compose.onAllNodes(isDialog())

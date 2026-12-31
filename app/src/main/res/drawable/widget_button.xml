@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Bouton rond, plus petit que la zone sensible au toucher. -->
-<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/outline_variant">
+<!-- Bouton plus petit que la zone sensible au toucher. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/line">
     <item
-        android:width="34dp"
-        android:height="34dp"
+        android:width="32dp"
+        android:height="32dp"
         android:gravity="center">
-        <shape android:shape="oval">
-            <solid android:color="@color/secondary_container" />
+        <shape android:shape="rectangle">
+            <solid android:color="@color/header_button" />
+            <corners android:radius="11dp" />
         </shape>
     </item>
 </ripple>

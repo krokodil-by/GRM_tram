@@ -5,16 +5,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import fr.tramreims.R
 import fr.tramreims.data.TramState
@@ -25,12 +21,9 @@ import java.time.format.FormatStyle
 
 /** Widget, suivi en direct, apparence, position et données. */
 @Composable
-fun SettingsScreen(state: TramState, phone: PhoneState, actions: MainActions, open: (Screen) -> Unit) = Page {
-    Text(
-        text = stringResource(R.string.settings),
-        style = MaterialTheme.typography.headlineLarge,
-        modifier = Modifier.padding(start = 8.dp, top = 24.dp, bottom = 20.dp).semantics { heading() },
-    )
+fun SettingsScreen(state: TramState, phone: PhoneState, actions: MainActions, open: (Screen) -> Unit) = Page(
+    header = { HeaderTitle(stringResource(R.string.settings)) },
+) {
     Group {
         item {
             Item(
@@ -65,7 +58,7 @@ fun SettingsScreen(state: TramState, phone: PhoneState, actions: MainActions, op
     PositionGroup(phone, actions)
     Group(stringResource(R.string.display_theme)) {
         item {
-            Box(Modifier.padding(16.dp)) {
+            Box(Modifier.padding(12.dp)) {
                 Choices(
                     choices = Theme.entries,
                     selected = state.display.theme,
@@ -184,4 +177,4 @@ private fun TimetableGroup(state: TramState, actions: MainActions) {
 }
 
 @Composable
-fun Chevron() = Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+fun Chevron() = Icon(painterResource(R.drawable.ic_next), null, tint = Brand.textSecondary)

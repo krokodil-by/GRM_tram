@@ -1,29 +1,87 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Couleurs dynamiques Material You : elles suivent le fond d'écran. Les rôles exacts n'existent que
-     depuis Android 14 (values-v34) ; Android 12 et 13 reçoivent la teinte la plus proche de celle des écrans. -->
+<!-- Seule source des couleurs, pour les écrans (Theme.kt), le widget (WidgetRenderer) et la notification.
+     Les couleurs des lignes, elles, viennent des données officielles du réseau. -->
 <resources>
-    <color name="surface_container">@color/surface_container_light</color>
-    <color name="surface_bright">@color/surface_bright_light</color>
-    <color name="on_surface">@color/on_surface_light</color>
-    <color name="on_surface_variant">@color/on_surface_variant_light</color>
-    <color name="outline_variant">@color/outline_variant_light</color>
-    <color name="primary">@color/primary_light</color>
-    <color name="secondary_container">@color/secondary_container_light</color>
-    <color name="on_secondary_container">@color/on_secondary_container_light</color>
-    <color name="surface_container_light">@android:color/system_neutral2_50</color>
-    <color name="surface_bright_light">@android:color/system_neutral2_10</color>
-    <color name="on_surface_light">@android:color/system_neutral2_900</color>
-    <color name="on_surface_variant_light">@android:color/system_neutral2_700</color>
-    <color name="outline_variant_light">@android:color/system_neutral2_200</color>
-    <color name="primary_light">@android:color/system_accent1_600</color>
-    <color name="secondary_container_light">@android:color/system_accent2_100</color>
-    <color name="on_secondary_container_light">@android:color/system_accent2_700</color>
-    <color name="surface_container_dark">@android:color/system_neutral2_900</color>
-    <color name="surface_bright_dark">@android:color/system_neutral2_800</color>
-    <color name="on_surface_dark">@android:color/system_neutral2_100</color>
-    <color name="on_surface_variant_dark">@android:color/system_neutral2_200</color>
-    <color name="outline_variant_dark">@android:color/system_neutral2_700</color>
-    <color name="primary_dark">@android:color/system_accent1_200</color>
-    <color name="secondary_container_dark">@android:color/system_accent2_700</color>
-    <color name="on_secondary_container_dark">@android:color/system_accent2_100</color>
+    <!-- Palette de la marque. -->
+    <color name="rose">#FFE4BBAD</color>
+    <color name="petrol">#FF114542</color>
+    <color name="terracotta">#FFC27958</color>
+    <color name="sienna">#FF814432</color>
+    <color name="beige">#FFE0D4CA</color>
+
+    <!-- Rôles, selon le thème du téléphone ; values-night désigne les variantes sombres. -->
+    <!-- Fond des écrans et du widget -->
+    <color name="page">@color/page_light</color>
+    <!-- Cartes posées sur ce fond -->
+    <color name="card">@color/card_light</color>
+    <!-- Bandeau du haut : nom de l'arrêt, titres -->
+    <color name="header">@color/header_light</color>
+    <!-- Textes du bandeau -->
+    <color name="on_header">@color/on_header_light</color>
+    <!-- Symboles du bandeau -->
+    <color name="on_header_accent">@color/on_header_accent_light</color>
+    <!-- Bouton du bandeau ; discret en sombre, où les plaques sont roses -->
+    <color name="header_button">@color/header_button_light</color>
+    <!-- Son symbole -->
+    <color name="on_header_button">@color/on_header_button_light</color>
+    <!-- Champ de saisie posé sur le bandeau -->
+    <color name="field">@color/field_light</color>
+    <!-- Textes -->
+    <color name="text">@color/text_light</color>
+    <!-- Précisions -->
+    <color name="text_secondary">@color/text_secondary_light</color>
+    <!-- Plaque pleine d'une attente en temps réel, commandes et sélections -->
+    <color name="live">@color/live_light</color>
+    <!-- Textes de cette plaque -->
+    <color name="on_live">@color/on_live_light</color>
+    <!-- Contour de la plaque d'une attente théorique -->
+    <color name="scheduled">@color/scheduled_light</color>
+    <!-- Fond des boutons secondaires, pastilles et encadrés -->
+    <color name="soft">@color/soft_light</color>
+    <!-- Textes sur ce fond -->
+    <color name="on_soft">@color/on_soft_light</color>
+    <!-- Touches décoratives : étoile, progression ; jamais du texte -->
+    <color name="accent">@color/accent_light</color>
+    <!-- Filets et contours discrets -->
+    <color name="line">@color/line_light</color>
+    <!-- Suppressions et échecs -->
+    <color name="error">@color/error_light</color>
+
+    <!-- Variantes, désignées directement quand un thème est imposé au widget. -->
+    <color name="page_light">@color/beige</color>
+    <color name="page_dark">#FF0A2220</color>
+    <color name="card_light">#FFFBF7F3</color>
+    <color name="card_dark">#FF133835</color>
+    <color name="header_light">@color/petrol</color>
+    <color name="header_dark">@color/petrol</color>
+    <color name="on_header_light">#FFF6EEE8</color>
+    <color name="on_header_dark">#FFF6EEE8</color>
+    <color name="on_header_accent_light">@color/rose</color>
+    <color name="on_header_accent_dark">@color/rose</color>
+    <color name="header_button_light">@color/rose</color>
+    <color name="header_button_dark">#FF225C57</color>
+    <color name="on_header_button_light">@color/petrol</color>
+    <color name="on_header_button_dark">@color/rose</color>
+    <color name="field_light">@color/card_light</color>
+    <color name="field_dark">@color/page_dark</color>
+    <color name="text_light">@color/petrol</color>
+    <color name="text_dark">#FFF6EEE8</color>
+    <color name="text_secondary_light">@color/sienna</color>
+    <color name="text_secondary_dark">#FFDDC3B7</color>
+    <color name="live_light">@color/petrol</color>
+    <color name="live_dark">@color/rose</color>
+    <color name="on_live_light">#FFFBF1EB</color>
+    <color name="on_live_dark">#FF0E3936</color>
+    <color name="scheduled_light">@color/petrol</color>
+    <color name="scheduled_dark">@color/rose</color>
+    <color name="soft_light">#FFF0D9CF</color>
+    <color name="soft_dark">#FF225C57</color>
+    <color name="on_soft_light">@color/petrol</color>
+    <color name="on_soft_dark">#FFF9E3DA</color>
+    <color name="accent_light">@color/terracotta</color>
+    <color name="accent_dark">@color/terracotta</color>
+    <color name="line_light">#FFD3BFB2</color>
+    <color name="line_dark">#FF2C5551</color>
+    <color name="error_light">#FF9C1F1A</color>
+    <color name="error_dark">#FFFF9E8E</color>
 </resources>

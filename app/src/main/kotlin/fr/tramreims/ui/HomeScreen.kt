@@ -9,20 +9,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,7 +40,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import fr.tramreims.R
 import fr.tramreims.data.Issue
 import fr.tramreims.data.TramState
@@ -68,25 +63,25 @@ fun HomeScreen(
 ) {
     val favorite = state.favorite ?: return Welcome(state, actions, open)
     Refreshable(actions) {
-        Page {
-            Spacer(Modifier.size(12.dp))
-            // Avec un seul favori, il n'y a rien à choisir.
-            if (state.favorites.size > 1) StopChooser(state, phone.access, actions)
-            StopHeader(favorite.name, favorite.stationId, state, actions, onDirections)
+        Page(
+            header = {
+                StopHeader(favorite.name, favorite.stationId, state, actions, onDirections) {
+                    // Avec un seul favori, il n'y a rien à choisir.
+                    if (state.favorites.size > 1) StopChooser(state, phone.access, actions)
+                }
+            },
+        ) {
             Board(state, state.board, state.emptyMessage(state.board?.directions.isNullOrEmpty()), actions)
-            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
                 if (state.automatic) PositionNotice(state, phone.access, actions)
                 if (phone.suggestWidget && state.board != null) WidgetInvitation(actions, open)
             }
             OtherFavorites(state, open)
-            FilledTonalButton(
-                onClick = { open(Screen.Stops()) },
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 20.dp).heightIn(min = 48.dp),
-                contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-            ) {
-                ButtonIcon(R.drawable.ic_add)
-                Text(stringResource(R.string.stop_add))
-            }
+            SoftButton(
+                text = stringResource(R.string.stop_add),
+                icon = R.drawable.ic_add,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 22.dp),
+            ) { open(Screen.Stops()) }
         }
     }
 }
@@ -106,21 +101,21 @@ private val TramState.firstDownloadFailed: Boolean
 @Composable
 fun Board(state: TramState, board: DepartureBoard?, message: Int?, actions: MainActions) {
     if (board != null && message == null) return Passages(board, state.zone)
-    Surface(Modifier.fillMaxWidth(), RoundedCornerShape(24.dp), MaterialTheme.colorScheme.card) {
+    Card {
         Column(
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 32.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             val loading = message == null || message == R.string.loading
-            if (loading) CircularProgressIndicator() else IconDisc(R.drawable.ic_offline.takeIf { state.offline } ?: R.drawable.ic_info)
+            if (loading) CircularProgressIndicator() else IconTile(R.drawable.ic_offline.takeIf { state.offline } ?: R.drawable.ic_info)
             Text(
                 text = stringResource(message ?: R.string.loading),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
             )
             if (state.offline && !loading) {
-                FilledTonalButton(onClick = { actions.refresh() }) { Text(stringResource(R.string.retry)) }
+                SoftButton(stringResource(R.string.retry)) { actions.refresh() }
             }
         }
     }
@@ -133,16 +128,15 @@ private val TramState.offline: Boolean get() = issue == Issue.NO_TIMETABLE || is
 @Composable
 fun StopChooser(state: TramState, access: Access, actions: MainActions) {
     var opened by remember { mutableStateOf(false) }
-    val automatic = stringResource(
-        if (access.location && access.locationEnabled) R.string.stop_nearest else R.string.stop_automatic,
-    )
+    val located = access.location && access.locationEnabled
+    val automatic = stringResource(if (located) R.string.stop_nearest else R.string.stop_automatic)
     Box {
         Chooser(
             icon = if (state.automatic) R.drawable.ic_nearest else R.drawable.ic_pin,
-            text = if (state.automatic) automatic else stringResource(R.string.stop_pinned),
+            text = if (state.automatic) stringResource(if (located) R.string.stop_nearest_short else R.string.stop_automatic) else stringResource(R.string.stop_pinned),
             description = stringResource(R.string.stop_choose),
         ) { opened = true }
-        DropdownMenu(opened, onDismissRequest = { opened = false }, shape = RoundedCornerShape(20.dp)) {
+        DropdownMenu(opened, onDismissRequest = { opened = false }, shape = Brand.plateShape) {
             @Composable
             fun Option(name: String, icon: Int, favorite: Favorite?, selected: Boolean) = DropdownMenuItem(
                 text = { Text(name, style = MaterialTheme.typography.bodyLarge) },
@@ -206,11 +200,11 @@ private fun FavoriteSummary(favorite: Favorite, state: TramState, onClick: () ->
     val rows = board?.summary().orEmpty().soonest(SUMMARY_ROWS)
     Column(
         modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(favorite.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(painterResource(R.drawable.ic_next), null, tint = Brand.textSecondary)
         }
         if (board != null) {
             val wording = Wording(LocalResources.current, board.computedAt, state.zone)
@@ -219,7 +213,7 @@ private fun FavoriteSummary(favorite: Favorite, state: TramState, onClick: () ->
                 Text(
                     text = stringResource(R.string.no_departure),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = Brand.textSecondary,
                 )
             }
         }
@@ -232,72 +226,53 @@ private fun SummaryLine(row: SummaryRow, wording: Wording) {
         LineBadge(row.direction.line)
         Text(
             text = row.direction.destination,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        WaitLabel(row.first, wording, 22.sp)
+        WaitPlate(row.first, wording, PlateSize.SMALL)
     }
 }
 
 /** Première ouverture : à quoi sert l'application, et par où commencer. */
 @Composable
 private fun Welcome(state: TramState, actions: MainActions, open: (Screen) -> Unit) {
-    Page {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // Une marge fixe, et non un centrage : rien ne bouge sous le doigt si un message apparaît.
-            Spacer(Modifier.size(LocalWindowInfo.current.containerDpSize.height * 0.12f))
-            AppIcon(104.dp)
+    Page(
+        header = {
+            // Une hauteur fixe, et non un centrage : rien ne bouge sous le doigt si un message apparaît.
+            Spacer(Modifier.size(LocalWindowInfo.current.containerDpSize.height * 0.1f))
+            AppIcon(96.dp)
             Text(
                 text = stringResource(R.string.welcome_title),
-                style = MaterialTheme.typography.headlineLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 32.dp).semantics { heading() },
+                style = MaterialTheme.typography.displaySmall,
+                modifier = Modifier.padding(top = 28.dp).semantics { heading() },
             )
             Text(
                 text = stringResource(R.string.welcome_text),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 12.dp, bottom = 36.dp),
+                modifier = Modifier.padding(top = 12.dp, bottom = 20.dp),
             )
-            Button(
-                onClick = {
-                    open(Screen.Stops())
-                    actions.lookAround()
-                },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) {
-                ButtonIcon(R.drawable.ic_locate)
-                Text(stringResource(R.string.around))
-            }
-            FilledTonalButton(
-                onClick = { open(Screen.Stops(typing = true)) },
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 56.dp),
-            ) {
-                ButtonIcon(R.drawable.ic_search)
-                Text(stringResource(R.string.search_hint))
-            }
-            // Le premier téléchargement se fait sans rien dire ; seul un échec est signalé.
-            if (state.firstDownloadFailed) {
-                Spacer(Modifier.size(32.dp))
-                FirstDownload(state, actions)
-            }
+        },
+    ) {
+        MainButton(stringResource(R.string.around), Modifier.fillMaxWidth().padding(top = 12.dp), R.drawable.ic_locate) {
+            open(Screen.Stops())
+            actions.lookAround()
+        }
+        SoftButton(stringResource(R.string.search_hint), Modifier.fillMaxWidth().padding(top = 10.dp), R.drawable.ic_search) {
+            open(Screen.Stops(typing = true))
+        }
+        // Le premier téléchargement se fait sans rien dire ; seul un échec est signalé.
+        if (state.firstDownloadFailed) {
+            Spacer(Modifier.size(24.dp))
+            FirstDownload(state, actions)
         }
     }
 }
 
 @Composable
-fun ButtonIcon(icon: Int) =
-    Icon(painterResource(icon), null, Modifier.padding(end = ButtonDefaults.IconSpacing).size(ButtonDefaults.IconSize))
-
-@Composable
 fun AppIcon(size: Dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(28)).background(MaterialTheme.colorScheme.card)) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(28)).background(Brand.card)) {
         // Une icône adaptative déborde de son cadre visible : 108 unités pour 72 affichées.
         listOf(R.drawable.ic_launcher_background, R.drawable.ic_launcher_foreground).forEach {
             Image(painterResource(it), null, Modifier.align(Alignment.Center).requiredSize(size * 1.5f))

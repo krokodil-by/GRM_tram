@@ -1,19 +1,24 @@
 package fr.tramreims.ui
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,15 +35,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.tramreims.R
@@ -60,7 +65,13 @@ private const val PASSAGES = 3
 /** Au-delà, l'arrêt est un pôle d'échanges : les cartes se resserrent. */
 private const val FEW_DIRECTIONS = 4
 
-/** Nom de l'arrêt, origine de ses horaires, bouton d'actualisation et, pour un favori, directions affichées. */
+/** Agrandissement des caractères à partir duquel la plaque passe toujours sous la destination. */
+private const val LARGE_FONT = 1.5f
+
+/** Marges d'une carte autour de la pastille, de la destination et de la plaque. */
+private val CARD_CHROME = 48.dp
+
+/** Bandeau d'un arrêt : nom, origine des horaires, actualisation, puis [choosers] et, pour un favori, directions. */
 @Composable
 fun StopHeader(
     name: String,
@@ -68,51 +79,50 @@ fun StopHeader(
     state: TramState,
     actions: MainActions,
     onDirections: (stationId: String) -> Unit,
+    choosers: @Composable () -> Unit = {},
 ) {
     val board = state.boardOf(stationId)
-    val choice = state.directionChoice(stationId)
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, bottom = if (choice != null) 8.dp else 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(name, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.semantics { heading() })
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).heightIn(min = 60.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            HeaderTitle(name)
             if (board != null) SourceLabel(state, board)
         }
-        FilledTonalIconButton(onClick = { actions.refresh() }, modifier = Modifier.size(52.dp), enabled = !state.refreshing) {
-            if (state.refreshing) {
-                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
-            } else {
-                Icon(painterResource(R.drawable.ic_refresh), stringResource(R.string.refresh))
-            }
+        RefreshButton(state.refreshing) { actions.refresh() }
+    }
+    FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        choosers()
+        state.directionChoice(stationId)?.let { (favorite, station) ->
+            DirectionChooser(favorite, station) { onDirections(stationId) }
         }
     }
-    choice?.let { (favorite, station) -> DirectionChooser(favorite, station) { onDirections(stationId) } }
+}
+
+@Composable
+private fun RefreshButton(refreshing: Boolean, onClick: () -> Unit) {
+    val colors = IconButtonDefaults.filledIconButtonColors(
+        containerColor = Brand.headerButton,
+        contentColor = Brand.onHeaderButton,
+        disabledContainerColor = Brand.headerButton,
+        disabledContentColor = Brand.onHeaderButton,
+    )
+    FilledIconButton(onClick, Modifier.size(52.dp), enabled = !refreshing, shape = Brand.plateShape, colors = colors) {
+        if (refreshing) {
+            CircularProgressIndicator(Modifier.size(24.dp), color = Brand.onHeaderButton, strokeWidth = 3.dp)
+        } else {
+            Icon(painterResource(R.drawable.ic_refresh), stringResource(R.string.refresh))
+        }
+    }
 }
 
 /** Origine des horaires affichés : temps réel, avec l'heure d'actualisation, ou grille théorique. */
 @Composable
 private fun SourceLabel(state: TramState, board: DepartureBoard) {
-    val colors = MaterialTheme.colorScheme
-    val realtime = board.realtimeAvailable
-    val content = if (realtime) colors.onPrimaryContainer else colors.onSurfaceVariant
-    Row(
-        modifier = Modifier
-            .background(if (realtime) colors.primaryContainer else colors.surfaceContainerHighest, CircleShape)
-            .padding(horizontal = 12.dp, vertical = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painterResource(if (realtime) R.drawable.ic_realtime else R.drawable.ic_schedule),
-            contentDescription = null,
-            modifier = Modifier.size(if (realtime) 12.dp else 16.dp),
-            tint = content,
-        )
+    val live = board.realtimeAvailable
+    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+        PassageMark(live, 14.dp, Brand.onHeaderAccent)
         Text(
             text = when {
-                realtime -> stringResource(
+                live -> stringResource(
                     R.string.realtime_header,
                     state.refreshedAt?.let { WaitTime.clockTime(it, state.zone) }.orEmpty(),
                 )
@@ -120,7 +130,6 @@ private fun SourceLabel(state: TramState, board: DepartureBoard) {
                 else -> stringResource(R.string.theoretical_header)
             },
             style = MaterialTheme.typography.labelLarge,
-            color = content,
         )
     }
 }
@@ -147,12 +156,36 @@ fun Refreshable(actions: MainActions, content: @Composable () -> Unit) {
 @Composable
 fun Passages(board: DepartureBoard, zone: ZoneId) {
     val wording = Wording(LocalResources.current, board.computedAt, zone)
-    val size = if (board.directions.size <= FEW_DIRECTIONS) 44.sp else 34.sp
-    Column(verticalArrangement = Arrangement.spacedBy(GROUP_GAP)) {
-        board.directions.forEachIndexed { index, passages ->
-            key(passages.direction) {
-                DirectionCard(passages, index, board, wording, zone, size)
+    BoxWithConstraints {
+        val preferred = if (board.directions.size <= FEW_DIRECTIONS) PlateSize.LARGE else PlateSize.MEDIUM
+        val size = plateBeside(board, maxWidth, preferred)
+        Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+            board.directions.forEach { passages ->
+                key(passages.direction) {
+                    DirectionCard(passages, board, wording, zone, size ?: PlateSize.LARGE, stacked = size == null)
+                }
             }
+        }
+    }
+}
+
+/**
+ * Taille de plaque qui laisse à côté d'elle la place d'écrire chaque mot en entier ; null s'il n'y en a pas,
+ * petit écran ou très grands caractères : la plaque passe alors sous la destination.
+ */
+@Composable
+private fun plateBeside(board: DepartureBoard, width: Dp, preferred: PlateSize): PlateSize? {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.titleMedium
+    val density = LocalDensity.current
+    val scale = badgeScale
+    return remember(board, width, preferred, style, density, scale) {
+        val words = board.directions.flatMap { it.direction.destination.split(' ', '-') }.distinct()
+        with(density) {
+            val longest = words.maxOf { measurer.measure(it, style).size.width }.toDp()
+            // Très agrandis, les autres textes rattraperaient une petite plaque : l'attente doit rester la plus visible.
+            val sizes = if (fontScale < LARGE_FONT) listOf(preferred, PlateSize.MEDIUM) else emptyList()
+            sizes.firstOrNull { width - CARD_CHROME - 50.dp * scale - it.textWidth(this) >= longest }
         }
     }
 }
@@ -160,11 +193,11 @@ fun Passages(board: DepartureBoard, zone: ZoneId) {
 @Composable
 private fun DirectionCard(
     passages: DirectionPassages,
-    index: Int,
     board: DepartureBoard,
     wording: Wording,
     zone: ZoneId,
-    size: TextUnit,
+    size: PlateSize,
+    stacked: Boolean,
 ) {
     var detailed by rememberSaveable { mutableStateOf(false) }
     val state = stringResource(if (detailed) R.string.detailed else R.string.folded)
@@ -173,23 +206,34 @@ private fun DirectionCard(
     Surface(
         onClick = { detailed = !detailed },
         modifier = Modifier.fillMaxWidth().semantics { stateDescription = state },
-        shape = segment(index, board.directions.size),
-        color = MaterialTheme.colorScheme.card,
+        shape = Brand.cardShape,
+        color = Brand.card,
     ) {
-        Column(
-            modifier = Modifier.animateContentSize().padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                LineTile(passages.direction.line)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(passages.direction.destination, style = MaterialTheme.typography.titleMedium)
-                    if (!detailed) Overview(passages, upcoming, board, wording, zone)
+        Column(Modifier.animateContentSize().padding(dimensionResource(R.dimen.plate_inset))) {
+            // La plaque occupe toute la hauteur de la carte.
+            Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f).padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(13.dp),
+                ) {
+                    LineTile(passages.direction.line)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(passages.direction.destination, style = MaterialTheme.typography.titleMedium)
+                        if (!detailed) Overview(passages, upcoming, board, wording, zone)
+                    }
                 }
-                if (first != null) WaitLabel(first, wording, size)
+                if (first != null && !stacked) WaitPlate(first, wording, size, Modifier.fillMaxHeight())
             }
+            if (first != null && stacked) WaitPlate(first, wording, size, Modifier.fillMaxWidth())
             if (detailed) {
-                passages.passages.take(DETAILED_PASSAGES).forEach { PassageLine(it, wording, zone) }
+                Column(
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    HorizontalDivider(color = Brand.line)
+                    passages.passages.take(DETAILED_PASSAGES).forEach { PassageLine(it, wording, zone) }
+                }
             }
         }
     }
@@ -213,7 +257,10 @@ private fun Overview(
         Detail(listOfNotNull(clock, status).joinToString(" · "))
     }
     val following = upcoming.take(PASSAGES).drop(1)
-    if (following.isNotEmpty()) Detail(wording.following(following, announceTheoretical = board.realtimeAvailable))
+    if (following.isNotEmpty()) {
+        // Un retour à la ligne ne doit pas séparer un nombre de son unité.
+        Detail(wording.following(following, announceTheoretical = board.realtimeAvailable).replace(" min", "\u00A0min"))
+    }
     // Une suppression n'est signalée d'emblée que si elle concerne les passages montrés.
     val horizon = upcoming.getOrNull(PASSAGES - 1)?.expected
     passages.passages
@@ -228,48 +275,16 @@ private fun Detail(text: String, error: Boolean = false) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
-        color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        fontWeight = if (error) FontWeight.SemiBold else null,
+        color = if (error) Brand.error else Brand.textSecondary,
     )
 }
-
-/** Attente : couleur d'accent et ondes en temps réel, couleur neutre sans symbole sinon. */
-@Composable
-fun WaitLabel(passage: Passage, wording: Wording, size: TextUnit) {
-    val live = passage.status == PassageStatus.REALTIME
-    val color = if (live) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-    val wait = wording.wait(passage)
-    val spoken = "$wait, ${stringResource(if (live) R.string.realtime else R.string.theoretical_long)}"
-    Row(Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }) {
-        if (live) RealtimeMark(Modifier.padding(end = 5.dp).align(Alignment.CenterVertically))
-        Text(
-            text = wait.value,
-            style = waitStyle(if (wait.unit == null) size * 0.72f else size),
-            color = color,
-            maxLines = 1,
-            modifier = Modifier.alignByBaseline(),
-        )
-        if (wait.unit != null) {
-            Text(
-                text = wait.unit,
-                style = waitStyle(size * 0.4f).copy(fontWeight = FontWeight(600)),
-                color = color,
-                maxLines = 1,
-                modifier = Modifier.padding(start = 3.dp).alignByBaseline(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun RealtimeMark(modifier: Modifier = Modifier) =
-    Icon(painterResource(R.drawable.ic_realtime), null, modifier.size(12.dp), tint = MaterialTheme.colorScheme.primary)
 
 /** Attente, heure et état. Les colonnes suivent la taille des caractères ; faute de place, l'état passe dessous. */
 @Composable
 private fun PassageLine(passage: Passage, wording: Wording, zone: ZoneId) {
     val live = passage.status == PassageStatus.REALTIME
     val cancelled = passage.status == PassageStatus.CANCELLED
-    val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     val wait = wording.wait(passage)
     val (waitWidth, clockWidth) = with(LocalDensity.current) { 74.sp.toDp() to 60.sp.toDp() }
@@ -279,8 +294,7 @@ private fun PassageLine(passage: Passage, wording: Wording, zone: ZoneId) {
     ) {
         Text(
             text = if (cancelled) "—" else wait.toString(),
-            style = waitStyle(19.sp),
-            color = if (live) colors.primary else colors.onSurface,
+            style = waitStyle(20.sp, live),
             maxLines = 1,
             modifier = Modifier.width(waitWidth),
         )
@@ -292,11 +306,11 @@ private fun PassageLine(passage: Passage, wording: Wording, zone: ZoneId) {
             modifier = Modifier.width(clockWidth),
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (live) RealtimeMark(Modifier.padding(end = 6.dp))
+            if (!cancelled) PassageMark(live, 11.dp, Brand.text, Modifier.padding(end = 6.dp))
             Text(
                 text = status(passage, wording),
                 style = typography.bodyMedium,
-                color = if (cancelled) colors.error else colors.onSurfaceVariant,
+                color = if (cancelled) Brand.error else Brand.textSecondary,
             )
         }
     }

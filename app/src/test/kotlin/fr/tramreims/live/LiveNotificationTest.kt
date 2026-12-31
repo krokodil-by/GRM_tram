@@ -61,6 +61,16 @@ class LiveNotificationTest {
     }
 
     @Test
+    fun `un horaire théorique est signalé par un mot dès que l'en-tête annonce du temps réel`() {
+        fun units(state: TramState) = metrics(content(state)).map { (it.value as? Metric.FixedText)?.unit?.toString() }
+        assertEquals(listOf("théo.", null), units(Samples.dantonTheoreticalFirst))
+        assertEquals(listOf("théo.", "théo."), units(Samples.nightWithRealtime))
+        assertEquals("l'en-tête l'annonce déjà", listOf(null, null), units(Samples.theoretical))
+        val folded = LiveNotification(context).build(content(Samples.nightWithRealtime)).extras.getCharSequence(Notification.EXTRA_TEXT)
+        assertEquals("Neufchâtel 05:12 (théo.) · Gare Champ. TGV 05:16 (théo.)", folded)
+    }
+
+    @Test
     fun `une seule destination - montre aussi les passages suivants`() {
         assertEquals(listOf("Neufchâtel", "puis", "puis"), content(Samples.gareTgv).entries.map { it.label })
     }
@@ -121,6 +131,7 @@ class LiveNotificationTest {
         assertEquals("Neufchâtel : 4 min\nGare Champ. TGV : 7 min", lines(Samples.danton))
         assertEquals("tout est déjà annoncé théorique", "Neufchâtel : 14:36\nGare Champ. TGV : 14:39", lines(Samples.theoretical))
         assertEquals("Neufchâtel : 14:36 (théorique)\nGare Champ. TGV : 7 min", lines(Samples.dantonTheoreticalFirst))
+        assertEquals("Neufchâtel : 05:12 (théorique)\nGare Champ. TGV : 05:16 (théorique)", lines(Samples.nightWithRealtime))
         val short = LiveNotification(context).build(content(Samples.danton)).extras.getCharSequence(Notification.EXTRA_TEXT)
         assertEquals("Neufchâtel 4 min · Gare Champ. TGV 7 min", short)
     }

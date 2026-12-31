@@ -18,5 +18,6 @@
         android:layout_weight="1"
         android:baselineAligned="false"
         android:orientation="horizontal"
-        android:paddingHorizontal="@dimen/widget_padding" />
+        android:paddingHorizontal="@dimen/widget_padding"
+        android:paddingTop="@dimen/widget_padding" />
 </LinearLayout>

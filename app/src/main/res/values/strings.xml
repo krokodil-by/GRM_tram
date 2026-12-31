@@ -26,8 +26,8 @@
     <string name="loading">Loading the timetable…</string>
     <string name="no_timetable">No timetable yet: an internet connection is needed the first time.</string>
     <string name="timetable_expired">The saved timetable has expired: an internet connection is needed.</string>
-    <string name="no_departure">No departure in the next 24 hours</string>
-    <string name="no_departure_chosen">No departure in the next 24 hours in the chosen directions</string>
+    <string name="no_departure">No departure in the next 24\u00A0hours</string>
+    <string name="no_departure_chosen">No departure in the next 24\u00A0hours in the chosen directions</string>
     <string name="no_favorite">No favourite stop yet: add one from the app.</string>
     <string name="stop_removed">This stop is no longer in the network timetable.</string>
     <string name="retry">Try again</string>
@@ -56,6 +56,7 @@
 
     <!-- Stop shown -->
     <string name="stop_nearest">Nearest stop</string>
+    <string name="stop_nearest_short">Nearest</string>
     <string name="stop_automatic">Automatic choice</string>
     <string name="stop_pinned">Pinned stop</string>
     <string name="stop_choose">Choose the stop to show</string>

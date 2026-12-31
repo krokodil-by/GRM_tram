@@ -7,19 +7,35 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,10 +44,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import fr.tramreims.R
 import fr.tramreims.data.TramState
 import fr.tramreims.model.Favorite
@@ -125,8 +146,10 @@ fun MainScreen(state: TramState, phone: PhoneState, actions: MainActions) {
     LaunchedEffect(visited) { actions.visit(visited) }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.page,
-        snackbarHost = { SnackbarHost(snackbars) },
+        containerColor = Brand.page,
+        snackbarHost = { SnackbarHost(snackbars) { Snackbar(it, shape = Brand.plateShape) } },
+        // Le bandeau de chaque écran se prolonge jusqu'en haut du téléphone.
+        contentWindowInsets = WindowInsets(0),
         bottomBar = { NavigationBar(stack.last { Tab.of(it) != null }, ::open) },
     ) { insets ->
         AnimatedContent(
@@ -193,14 +216,33 @@ private val List<Screen>.depth: Int get() = count { Tab.of(it) == null }
 @Composable
 private fun NavigationBar(current: Screen, onSelect: (Screen) -> Unit) {
     val selected = Tab.of(current)
-    ShortNavigationBar {
-        Tab.entries.forEach { tab ->
-            ShortNavigationBarItem(
-                selected = tab == selected,
-                onClick = { onSelect(tab.screen) },
-                icon = { Icon(painterResource(if (tab == selected) tab.selectedIcon else tab.icon), null) },
-                label = { Text(stringResource(tab.label)) },
-            )
+    Surface(color = Brand.card) {
+        Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars), Alignment.Center) {
+            Row(
+                modifier = Modifier.widthIn(max = 560.dp).selectableGroup().padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Tab.entries.forEach { tab -> TabButton(tab, tab == selected, Modifier.weight(1f)) { onSelect(tab.screen) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabButton(tab: Tab, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    CompositionLocalProvider(LocalContentColor provides if (selected) Brand.onSoft else Brand.textSecondary) {
+        Column(
+            modifier = modifier
+                .clip(Brand.plateShape)
+                .background(if (selected) Brand.soft else Color.Transparent)
+                .selectable(selected, role = Role.Tab, onClick = onClick)
+                .heightIn(min = 56.dp)
+                .padding(vertical = 7.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        ) {
+            Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), null, Modifier.size(24.dp))
+            Text(stringResource(tab.label), style = MaterialTheme.typography.labelMedium, maxLines = 1)
         }
     }
 }

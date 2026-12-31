@@ -5,9 +5,9 @@ import android.util.SizeF
 import android.widget.FrameLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,10 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,10 +23,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -48,8 +43,7 @@ fun WidgetScreen(
     actions: MainActions,
     onBack: () -> Unit,
     onDirections: (stationId: String) -> Unit,
-) = Column {
-    TopBar(onBack, stringResource(R.string.widget_title))
+) = SubScreen(onBack, stringResource(R.string.widget_title)) {
     Page {
         WidgetPreview(state)
         ContentGroup(state, phone, actions, onDirections)
@@ -61,14 +55,13 @@ fun WidgetScreen(
 /** Le vrai widget, dessiné par le même code que sur l'écran d'accueil. */
 @Composable
 private fun WidgetPreview(state: TramState) {
-    val colors = MaterialTheme.colorScheme
     val description = stringResource(R.string.widget_preview)
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .height(PREVIEW_HEIGHT)
             .clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(colors.primary, colors.tertiary)))
+            .background(Brand.accent)
             .padding(18.dp)
             .clearAndSetSemantics { contentDescription = description },
     ) {
@@ -100,9 +93,11 @@ private fun ContentGroup(
             item {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
                     Text(state.favorite?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
-                    if (state.favorites.size > 1) StopChooser(state, phone.access, actions)
-                    choice?.let { (favorite, station) ->
-                        DirectionChooser(favorite, station) { onDirections(station.id) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (state.favorites.size > 1) StopChooser(state, phone.access, actions)
+                        choice?.let { (favorite, station) ->
+                            DirectionChooser(favorite, station) { onDirections(station.id) }
+                        }
                     }
                 }
             }
@@ -135,12 +130,8 @@ private fun ContentGroup(
 private fun HomeScreenGroup(actions: MainActions) {
     var unsupported by rememberSaveable { mutableStateOf(false) }
     GroupTitle(stringResource(R.string.widget_home_title))
-    Button(
-        onClick = { unsupported = !actions.addWidget() },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-    ) {
-        ButtonIcon(R.drawable.ic_add_home)
-        Text(stringResource(R.string.widget_add))
+    MainButton(stringResource(R.string.widget_add), Modifier.fillMaxWidth(), R.drawable.ic_add_home) {
+        unsupported = !actions.addWidget()
     }
     if (unsupported) Hint(stringResource(R.string.widget_add_unsupported))
 }
@@ -157,9 +148,11 @@ private fun LockScreenGroup(phone: PhoneState, actions: MainActions) {
         if (pixel) {
             item {
                 Step(1, stringResource(R.string.widget_lock_step_1)) {
-                    FilledTonalButton(actions::openLockScreenSettings, Modifier.padding(top = 8.dp)) {
-                        Text(stringResource(R.string.widget_lock_settings))
-                    }
+                    SoftButton(
+                        text = stringResource(R.string.widget_lock_settings),
+                        modifier = Modifier.padding(top = 10.dp),
+                        onClick = actions::openLockScreenSettings,
+                    )
                 }
             }
             item { Step(2, stringResource(R.string.widget_lock_step_2)) }
@@ -187,12 +180,9 @@ private fun LockScreenGroup(phone: PhoneState, actions: MainActions) {
 
 @Composable
 private fun Step(number: Int, text: String, action: @Composable () -> Unit = {}) {
-    val colors = MaterialTheme.colorScheme
-    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.size(28.dp).background(colors.secondaryContainer, CircleShape), Alignment.Center) {
-            Text("$number", style = MaterialTheme.typography.labelLarge, color = colors.onSecondaryContainer)
-        }
-        Column(Modifier.padding(top = 2.dp)) {
+    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Tile { Text("$number", style = MaterialTheme.typography.titleLarge) }
+        Column(Modifier.weight(1f).heightIn(min = 42.dp), verticalArrangement = Arrangement.Center) {
             Text(text, style = MaterialTheme.typography.bodyLarge)
             action()
         }

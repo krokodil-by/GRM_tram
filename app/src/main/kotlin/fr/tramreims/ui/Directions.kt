@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -77,18 +77,18 @@ fun DirectionSheet(
 
     fun slideAway(then: () -> Unit) = scope.launch { sheet.hide() }.invokeOnCompletion { then() }
 
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = MaterialTheme.colorScheme.page) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), containerColor = Brand.page) {
         Column(Modifier.padding(horizontal = PAGE_MARGIN)) {
             Text(
                 text = favorite.name,
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 12.dp),
+                color = Brand.textSecondary,
+                modifier = Modifier.padding(horizontal = 8.dp),
             )
             Text(
                 text = stringResource(R.string.directions_title),
                 style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(horizontal = 12.dp).padding(top = 2.dp, bottom = 16.dp).semantics { heading() },
+                modifier = Modifier.padding(horizontal = 8.dp).padding(top = 2.dp, bottom = 16.dp).semantics { heading() },
             )
             Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 Directions(station, favorite, onChange)
@@ -98,8 +98,8 @@ fun DirectionSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = { slideAway(onEdit) }) { Text(stringResource(R.string.favorite_edit)) }
-                Button(onClick = { slideAway(onClose) }) { Text(stringResource(R.string.done)) }
+                TextButton(onClick = { slideAway(onEdit) }) { ButtonContent(stringResource(R.string.favorite_edit), null) }
+                MainButton(stringResource(R.string.done)) { slideAway(onClose) }
             }
         }
     }
@@ -123,14 +123,14 @@ fun Directions(station: Station, favorite: Favorite, onChange: (Favorite) -> Uni
     Group {
         item {
             CheckRow(chosen.isEmpty(), onChange = { choose(emptySet()) }) {
-                Text(stringResource(R.string.directions_all), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.directions_all), style = MaterialTheme.typography.titleMedium)
             }
         }
         station.directions.forEach { direction ->
             item {
                 CheckRow(direction in chosen, onChange = { choose(if (it) chosen + direction else chosen - direction) }) {
                     LineBadge(direction.line)
-                    Text(direction.destination, style = MaterialTheme.typography.bodyLarge)
+                    Text(direction.destination, style = MaterialTheme.typography.titleMedium)
                 }
             }
         }

@@ -1,13 +1,10 @@
 package fr.tramreims.ui
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -32,8 +29,7 @@ import fr.tramreims.model.Favorite
 @Composable
 fun FavoriteScreen(stationId: String, state: TramState, actions: MainActions, onBack: () -> Unit, onDelete: () -> Unit) {
     val favorite = state.favorite(stationId) ?: return
-    Column(Modifier.imePadding()) {
-        TopBar(onBack, stringResource(R.string.favorite_edit))
+    SubScreen(onBack, stringResource(R.string.favorite_edit)) {
         Page {
             NameField(favorite) { actions.save(it) }
             state.directionChoice(stationId)?.let { (_, station) ->
@@ -44,10 +40,9 @@ fun FavoriteScreen(stationId: String, state: TramState, actions: MainActions, on
             TextButton(
                 onClick = onDelete,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                colors = ButtonDefaults.textButtonColors(contentColor = Brand.error),
             ) {
-                ButtonIcon(R.drawable.ic_delete)
-                Text(stringResource(R.string.favorite_delete))
+                ButtonContent(stringResource(R.string.favorite_delete), R.drawable.ic_delete)
             }
         }
     }
@@ -70,10 +65,11 @@ private fun NameField(favorite: Favorite, onChange: (Favorite) -> Unit) {
         singleLine = true,
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { manager.clearFocus() }),
-        shape = MaterialTheme.shapes.large,
+        shape = Brand.plateShape,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.card,
-            unfocusedContainerColor = MaterialTheme.colorScheme.card,
+            focusedContainerColor = Brand.card,
+            unfocusedContainerColor = Brand.card,
+            unfocusedBorderColor = Brand.textSecondary,
         ),
     )
 }

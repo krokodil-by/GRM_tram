@@ -59,6 +59,8 @@ class LiveNotification(private val context: Context) {
         val source: String?,
         val message: String?,
         val entries: List<Entry>,
+        /** Vrai si [source] annonce du temps réel : chaque passage théorique doit alors être signalé. */
+        val mixed: Boolean,
         /** Mise en avant (« Live Update »), réservée à l'écran de verrouillage allumé. */
         val promoted: Boolean,
     ) {
@@ -94,6 +96,7 @@ class LiveNotification(private val context: Context) {
                     },
                     message = state.emptyMessage(passages.isEmpty())?.let(context::getString),
                     entries = passages.map { (label, passage) -> entry(label, passage, state, now, screenOn) },
+                    mixed = board?.realtimeAvailable == true,
                     promoted = screenOn && locked,
                 )
             }
@@ -125,8 +128,9 @@ class LiveNotification(private val context: Context) {
         shown = content
         val builder = Notification.Builder(context, CHANNEL)
             .setSmallIcon(content.icon)
+            .setColor(context.getColor(R.color.live))
             .setContentTitle(content.title)
-            .setContentText(content.message ?: content.entries.joinToString(" · ") { "${it.label} ${it.text}".trim() })
+            .setContentText(content.message ?: content.entries.joinToString(" · ") { summary(it, content.mixed) })
             .setSubText(content.source)
             .setContentIntent(
                 PendingIntent.getActivity(
@@ -147,17 +151,17 @@ class LiveNotification(private val context: Context) {
             // Sans effet avant Android 16 QPR2, qui a introduit cette mise en avant.
             .addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, content.promoted) })
         if (content.entries.isNotEmpty()) {
-            builder.setStyle(if (SDK_INT >= CINNAMON_BUN) columns(content.entries) else lines(content))
+            builder.setStyle(if (SDK_INT >= CINNAMON_BUN) columns(content) else lines(content))
         }
         return builder.build()
     }
 
     @RequiresApi(CINNAMON_BUN)
-    private fun columns(entries: List<Entry>): Notification.Style {
-        val metrics = entries.map { entry ->
+    private fun columns(content: Content): Notification.Style {
+        val metrics = content.entries.map { entry ->
             val value = entry.countdown
                 ?.let { Metric.TimeDifference.forTimer(it, Metric.TimeDifference.FORMAT_ADAPTIVE) }
-                ?: Metric.FixedText(entry.text)
+                ?: Metric.FixedText(entry.text, if (content.mixed && !entry.live) abbreviated else null)
             val style = if (entry.live) Notification.SEMANTIC_STYLE_INFO else Notification.SEMANTIC_STYLE_UNSPECIFIED
             Metric(value, entry.label, style)
         }
@@ -167,10 +171,15 @@ class LiveNotification(private val context: Context) {
             .setCriticalMetric(Notification.MetricStyle.METRIC_INDEX_NONE)
     }
 
+    private val abbreviated get() = context.getString(R.string.theoretical_abbreviated)
+
+    /** Un passage dans la notification repliée ; un compte à rebours n'y a pas de texte. */
+    private fun summary(entry: Entry, mixed: Boolean): String =
+        listOf(entry.label, entry.text, if (mixed && !entry.live) "($abbreviated)" else "").filter { it.isNotEmpty() }.joinToString(" ")
+
     private fun lines(content: Content): Notification.Style {
-        val announced = content.entries.none { it.live }
         val lines = content.entries.map { entry ->
-            val template = if (entry.live || announced) R.string.live_entry else R.string.live_entry_theoretical
+            val template = if (entry.live || !content.mixed) R.string.live_entry else R.string.live_entry_theoretical
             context.getString(template, entry.label, entry.text)
         }
         return Notification.BigTextStyle().bigText(lines.joinToString("\n"))

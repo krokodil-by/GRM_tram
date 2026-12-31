@@ -46,6 +46,7 @@ abstract class ScreenTest {
 
     protected var state by mutableStateOf(TramState())
     protected var phone by mutableStateOf(PhoneState())
+    protected var night by mutableStateOf(false)
     protected val calls = ArrayList<String>()
 
     private val actions = object : MainActions {
@@ -130,7 +131,6 @@ abstract class ScreenTest {
     protected fun show(
         state: TramState,
         phone: PhoneState = PhoneState(granted),
-        night: Boolean = false,
         fontScale: Float = 1f,
     ) {
         this.state = state

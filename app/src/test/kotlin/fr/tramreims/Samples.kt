@@ -3,6 +3,7 @@ package fr.tramreims
 import fr.tramreims.data.Issue
 import fr.tramreims.data.TramState
 import fr.tramreims.gtfs.LineColors
+import fr.tramreims.gtfs.Names
 import fr.tramreims.model.DepartureBoard
 import fr.tramreims.model.Direction
 import fr.tramreims.model.DirectionPassages
@@ -138,6 +139,15 @@ object Samples {
             listOf(passage(Direction(busU5, "Hôpital Robert Debré"), 15, SCHEDULED)),
         ),
         passages(Direction(bus25, "Z.I. Pompelle"), 28, 58, status = SCHEDULED),
+    )
+
+    /** Les plus longs noms du réseau, et les attentes les plus larges. */
+    val longNames = state(
+        Favorite("2", "Gare de Champagne-Ardenne TGV", 49.2147, 3.9942),
+        passages(Direction(tram, Names.tidy("SAINT-SYMPHORIEN")), 0, 58),
+        passages(Direction(busC, Names.tidy("C.C. CORMONTREUIL")), 48, 59),
+        passages(Direction(busE2, Names.tidy("PARC EXPOSITIONS")), 38, 95, status = SCHEDULED),
+        passages(Direction(bus25, Names.tidy("GARE CLAIRMARAIS")), 75, 135, status = SCHEDULED),
     )
 
     val noTimetable = TramState(favorites = favorites, issue = Issue.NO_TIMETABLE)

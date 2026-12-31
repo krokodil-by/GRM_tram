@@ -8,8 +8,8 @@ l'écran de verrouillage des téléphones qui l'acceptent. En français et en an
 - **Tout le réseau** : tramway et bus, lignes et arrêts lus dans les données officielles.
 - **L'arrêt qu'il faut** : le favori le plus proche s'affiche tout seul, ou celui choisi à la main.
 - **Rien que les directions utiles** : toutes celles d'un arrêt, quelques-unes ou une seule.
-- **Temps réel et théorique jamais confondus** : le temps réel est en couleur avec un symbole
-  d'ondes ; le théorique est neutre et porte la mention « théorique ».
+- **Temps réel et théorique jamais confondus** : le temps réel est sur une plaque pleine, avec
+  un symbole d'ondes ; le théorique n'a qu'un contour, une horloge et la mention « théorique ».
 - **Ni compte, ni publicité, ni mesure d'audience, ni serveur intermédiaire.** La position ne quitte
   pas le téléphone.
 
@@ -73,7 +73,7 @@ les affiche dans une notification.
 
 | Réglage | Où |
 | --- | --- |
-| Arrêt automatique ou épinglé | **Passages** : toucher **Arrêt le plus proche** |
+| Arrêt automatique ou épinglé | **Passages** : toucher **Le plus proche**, sous son nom |
 | Ajouter ou retirer un favori | **Arrêts** : toucher l'étoile |
 | Directions affichées pour un arrêt | **Passages** : toucher **Toutes les directions**, sous son nom |
 | Nom d'un favori | ouvrir l'arrêt, puis **Personnaliser** |
@@ -92,8 +92,8 @@ et peut être retirée : un changement de nom ou une déviation ne vide donc pas
 
 | Affichage | Signification |
 | --- | --- |
-| **4 min** en couleur, avec les ondes | temps réel : heure annoncée par l'exploitant pour ce véhicule |
-| **5 min** neutre, « théorique » | heure de la grille, non confirmée pour ce véhicule |
+| **4 min** sur une plaque pleine, avec les ondes | temps réel : heure annoncée par l'exploitant pour ce véhicule |
+| **5 min** dans un simple contour, avec une horloge et « théorique » | heure de la grille, non confirmée pour ce véhicule |
 | **05:12** | passage dans plus d'une heure, ou écran éteint lors du dernier affichage |
 | `14:31` en haut | dernière actualisation réussie du temps réel |
 | « Horaires théoriques » en haut | temps réel indisponible ou vieux de plus de cinq minutes |
@@ -232,6 +232,10 @@ mise à jour.
 | `widget`, `live`, `refresh` | widget, suivi en direct, alarme et vérification quotidienne |
 | `location` | position, lue seulement au moment d'actualiser |
 | `ui` | écrans de l'application (Compose) |
+
+Les couleurs et les formes sont définies une seule fois, dans `res/values/colors.xml` et
+`res/values/dimens.xml` : les écrans Compose et le widget y puisent tous les deux. `PaletteTest` vérifie
+les contrastes dans les deux thèmes.
 
 Les textes sont en anglais dans `res/values` et en français dans `res/values-fr`.
 

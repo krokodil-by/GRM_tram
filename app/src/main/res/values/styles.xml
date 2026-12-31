@@ -4,30 +4,33 @@
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <!-- Même fond que les écrans, dès l'ouverture. -->
-        <item name="android:windowBackground">@color/surface_container</item>
-        <item name="android:windowSplashScreenBackground">@color/surface_container</item>
+        <item name="android:windowBackground">@color/page</item>
+        <!-- Couleur du bandeau des écrans. -->
+        <item name="android:windowSplashScreenBackground">@color/header</item>
     </style>
 
     <!-- Le widget hérite des polices du téléphone (Google Sans sur Pixel). -->
     <style name="Widget.Tram.Title" parent="@android:style/TextAppearance.DeviceDefault.Medium">
-        <item name="android:textColor">@color/on_surface</item>
-        <item name="android:textFontWeight">600</item>
+        <item name="android:textColor">@color/on_header</item>
+        <item name="android:textFontWeight">700</item>
     </style>
     <style name="Widget.Tram.Body" parent="@android:style/TextAppearance.DeviceDefault">
-        <item name="android:textColor">@color/on_surface</item>
-        <item name="android:textFontWeight">500</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textFontWeight">600</item>
     </style>
     <style name="Widget.Tram.Detail" parent="@android:style/TextAppearance.DeviceDefault.Small">
-        <item name="android:textColor">@color/on_surface_variant</item>
+        <item name="android:textColor">@color/text_secondary</item>
         <item name="android:textFontWeight">400</item>
         <item name="android:fontFeatureSettings">tnum</item>
     </style>
+    <!-- WidgetRenderer passe en gras une attente en temps réel. -->
     <style name="Widget.Tram.Wait" parent="@android:style/TextAppearance.DeviceDefault.Large">
-        <item name="android:textColor">@color/on_surface</item>
-        <item name="android:textFontWeight">700</item>
-        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="android:letterSpacing">-0.03</item>
     </style>
     <style name="Widget.Tram.Unit" parent="Widget.Tram.Wait">
-        <item name="android:textFontWeight">500</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textFontWeight">600</item>
     </style>
 </resources>

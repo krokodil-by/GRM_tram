@@ -1,12 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Thème sombre : seuls les rôles changent. -->
 <resources>
-    <color name="surface_container">@color/surface_container_dark</color>
-    <color name="surface_bright">@color/surface_bright_dark</color>
-    <color name="on_surface">@color/on_surface_dark</color>
-    <color name="on_surface_variant">@color/on_surface_variant_dark</color>
-    <color name="outline_variant">@color/outline_variant_dark</color>
-    <color name="primary">@color/primary_dark</color>
-    <color name="secondary_container">@color/secondary_container_dark</color>
-    <color name="on_secondary_container">@color/on_secondary_container_dark</color>
+    <color name="page">@color/page_dark</color>
+    <color name="card">@color/card_dark</color>
+    <color name="header">@color/header_dark</color>
+    <color name="on_header">@color/on_header_dark</color>
+    <color name="on_header_accent">@color/on_header_accent_dark</color>
+    <color name="header_button">@color/header_button_dark</color>
+    <color name="on_header_button">@color/on_header_button_dark</color>
+    <color name="field">@color/field_dark</color>
+    <color name="text">@color/text_dark</color>
+    <color name="text_secondary">@color/text_secondary_dark</color>
+    <color name="live">@color/live_dark</color>
+    <color name="on_live">@color/on_live_dark</color>
+    <color name="scheduled">@color/scheduled_dark</color>
+    <color name="soft">@color/soft_dark</color>
+    <color name="on_soft">@color/on_soft_dark</color>
+    <color name="accent">@color/accent_dark</color>
+    <color name="line">@color/line_dark</color>
+    <color name="error">@color/error_dark</color>
 </resources>

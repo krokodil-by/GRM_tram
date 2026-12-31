@@ -2,7 +2,6 @@ package fr.tramreims.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,13 +15,11 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -86,16 +83,18 @@ fun StopsScreen(
         }
     }
 
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.pageWidth().imePadding()) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Header {
+            HeaderTitle(stringResource(R.string.tab_stops))
             SearchField(query, typing) {
                 query = it
                 list.requestScrollToItem(0)
             }
+        }
+        Column(Modifier.pageWidth().imePadding()) {
             LazyColumn(
                 state = list,
-                contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(GROUP_GAP),
+                contentPadding = PaddingValues(top = 14.dp, bottom = 32.dp),
             ) {
                 when {
                     stations.isEmpty() -> item { FirstDownload(state, actions) }
@@ -128,7 +127,7 @@ private fun SearchField(query: String, typing: Boolean, onChange: (String) -> Un
     TextField(
         value = query,
         onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).focusRequester(focus),
+        modifier = Modifier.fillMaxWidth().padding(top = 14.dp).focusRequester(focus),
         placeholder = { Text(stringResource(R.string.search_hint)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.padding(start = 8.dp)) },
         trailingIcon = if (query.isEmpty()) {
@@ -139,10 +138,10 @@ private fun SearchField(query: String, typing: Boolean, onChange: (String) -> Un
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { manager.clearFocus() }),
-        shape = CircleShape,
+        shape = Brand.plateShape,
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.card,
-            unfocusedContainerColor = MaterialTheme.colorScheme.card,
+            focusedContainerColor = Brand.field,
+            unfocusedContainerColor = Brand.field,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
         ),
@@ -155,7 +154,7 @@ private fun AroundHeader(nearest: List<NearbyStation>, phone: PhoneState, action
     val around = phone.around
     if (around is Around.Found && nearest.isNotEmpty()) {
         Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.Bottom) {
                 GroupTitle(stringResource(R.string.around), Modifier.weight(1f))
                 IconAction(R.drawable.ic_locate, stringResource(R.string.around_again), actions::lookAround)
             }
@@ -217,7 +216,7 @@ private fun LazyItemScope.StationRow(
     onClick: () -> Unit,
     onStar: () -> Unit,
 ) {
-    Surface(Modifier.fillMaxWidth().animateItem(), segment(index, count), MaterialTheme.colorScheme.card) {
+    CardPart(index, count, Modifier.animateItem()) {
         Row(
             modifier = Modifier.clickable(role = Role.Button, onClick = onClick).padding(start = 16.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -229,14 +228,14 @@ private fun LazyItemScope.StationRow(
                         Text(
                             text = distance(meters),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Brand.textSecondary,
                             modifier = Modifier.align(Alignment.CenterVertically),
                         )
                     }
                 }
                 LineBadges(station.lines)
             }
-            Star(favorite, onStar)
+            Star(favorite, onChange = onStar)
         }
     }
 }

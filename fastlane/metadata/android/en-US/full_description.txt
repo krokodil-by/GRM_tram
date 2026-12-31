@@ -9,13 +9,13 @@ The next trams and buses in Greater Reims, France, in large print and without se
 • Delays, early runs and cancellations are flagged.
 
 REAL TIME OR SCHEDULED: ALWAYS CLEAR
-A departure tracked in real time is coloured, with a signal symbol. A timetable departure is neutral and marked “scheduled”. Without a connection, the saved timetable is still shown.
+A departure tracked in real time sits on a solid plate, with a signal symbol. A timetable departure only has an outline, a clock and the word “scheduled”. Without a connection, the saved timetable is still shown.
 
 PRIVACY
 No account, no ads, no audience measurement. Location is optional, processed on the phone, never sent and never stored.
 
 CLEAN AND READABLE
-Your phone's own colours, light or dark theme, large text and screen readers supported. In English and French.
+A warm look with the waiting time in large print. Light or dark theme, large text and screen readers supported. In English and French.
 
 DATA SOURCE
 Timetable and real time published by the Greater Reims urban community (Communauté urbaine du Grand Reims) under the French Open Licence (Etalab):

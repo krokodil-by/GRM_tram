@@ -16,6 +16,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="@dimen/widget_header_height"
+        android:background="@drawable/widget_header"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
@@ -27,7 +28,7 @@
             android:layout_marginEnd="8dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_nearest"
-            android:tint="@color/on_surface_variant" />
+            android:tint="@color/on_header_accent" />
 
         <TextView
             android:layout_width="0dp"
@@ -36,13 +37,14 @@
             android:maxLines="1"
             android:text="Opéra"
             android:textAppearance="@style/Widget.Tram.Title"
-            android:textSize="15sp" />
+            android:textSize="16sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="14:31"
             android:textAppearance="@style/Widget.Tram.Detail"
+            android:textColor="@color/on_header"
             android:textSize="12sp" />
 
         <ImageView
@@ -52,7 +54,7 @@
             android:importantForAccessibility="no"
             android:scaleType="center"
             android:src="@drawable/ic_refresh"
-            android:tint="@color/on_secondary_container" />
+            android:tint="@color/on_header_button" />
     </LinearLayout>
 
     <LinearLayout
@@ -60,19 +62,20 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:orientation="vertical"
-        android:paddingHorizontal="@dimen/widget_padding">
+        android:paddingHorizontal="@dimen/widget_padding"
+        android:paddingTop="@dimen/widget_padding">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginBottom="@dimen/widget_gap"
             android:layout_weight="1"
-            android:background="@drawable/widget_card_first"
+            android:background="@drawable/widget_card"
             android:baselineAligned="false"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="10dp"
-            android:paddingEnd="12dp">
+            android:paddingEnd="@dimen/widget_plate_inset">
 
             <LinearLayout
                 android:layout_width="44dp"
@@ -110,36 +113,49 @@
                 android:textAppearance="@style/Widget.Tram.Body"
                 android:textSize="16sp" />
 
-            <ImageView
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:layout_marginEnd="6dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_realtime"
-                android:tint="@color/primary" />
-
             <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="92dp"
+                android:layout_height="match_parent"
+                android:layout_marginVertical="@dimen/widget_plate_inset"
+                android:background="@drawable/widget_plate"
+                android:gravity="center"
                 android:orientation="horizontal">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="4"
                     android:textAppearance="@style/Widget.Tram.Wait"
-                    android:textColor="@color/primary"
-                    android:textSize="36sp" />
+                    android:textColor="@color/on_live"
+                    android:textSize="36sp"
+                    android:textStyle="bold" />
 
-                <TextView
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="3dp"
-                    android:text="min"
-                    android:textAppearance="@style/Widget.Tram.Unit"
-                    android:textColor="@color/primary"
-                    android:textSize="16sp" />
+                    android:layout_marginStart="4dp"
+                    android:baselineAlignedChildIndex="1"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:layout_width="11dp"
+                        android:layout_height="11dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_realtime"
+                        android:tint="@color/on_live" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:includeFontPadding="false"
+                        android:text="min"
+                        android:textAppearance="@style/Widget.Tram.Unit"
+                        android:textColor="@color/on_live"
+                        android:textSize="16sp" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 
@@ -148,12 +164,12 @@
             android:layout_height="0dp"
             android:layout_marginBottom="@dimen/widget_gap"
             android:layout_weight="1"
-            android:background="@drawable/widget_card_last"
+            android:background="@drawable/widget_card"
             android:baselineAligned="false"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="10dp"
-            android:paddingEnd="12dp">
+            android:paddingEnd="@dimen/widget_plate_inset">
 
             <LinearLayout
                 android:layout_width="44dp"
@@ -191,36 +207,49 @@
                 android:textAppearance="@style/Widget.Tram.Body"
                 android:textSize="16sp" />
 
-            <ImageView
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:layout_marginEnd="6dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_realtime"
-                android:tint="@color/primary" />
-
             <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="92dp"
+                android:layout_height="match_parent"
+                android:layout_marginVertical="@dimen/widget_plate_inset"
+                android:background="@drawable/widget_plate"
+                android:gravity="center"
                 android:orientation="horizontal">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="7"
                     android:textAppearance="@style/Widget.Tram.Wait"
-                    android:textColor="@color/primary"
-                    android:textSize="36sp" />
+                    android:textColor="@color/on_live"
+                    android:textSize="36sp"
+                    android:textStyle="bold" />
 
-                <TextView
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="3dp"
-                    android:text="min"
-                    android:textAppearance="@style/Widget.Tram.Unit"
-                    android:textColor="@color/primary"
-                    android:textSize="16sp" />
+                    android:layout_marginStart="4dp"
+                    android:baselineAlignedChildIndex="1"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:layout_width="11dp"
+                        android:layout_height="11dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_realtime"
+                        android:tint="@color/on_live" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:includeFontPadding="false"
+                        android:text="min"
+                        android:textAppearance="@style/Widget.Tram.Unit"
+                        android:textColor="@color/on_live"
+                        android:textSize="16sp" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

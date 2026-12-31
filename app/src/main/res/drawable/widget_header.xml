@@ -1,0 +1,7 @@
+<!-- Bandeau du widget : ses coins suivent ceux du widget, même si le lanceur ne les découpe pas. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/header" />
+    <corners
+        android:topLeftRadius="@android:dimen/system_app_widget_background_radius"
+        android:topRightRadius="@android:dimen/system_app_widget_background_radius" />
+</shape>

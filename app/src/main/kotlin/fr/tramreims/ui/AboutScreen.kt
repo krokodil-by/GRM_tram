@@ -1,7 +1,9 @@
 package fr.tramreims.ui
 
 import androidx.annotation.RawRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -23,22 +25,27 @@ import fr.tramreims.R
 
 /** Qui publie l'application, d'où viennent les horaires et ce que deviennent les données. */
 @Composable
-fun AboutScreen(actions: MainActions, onBack: () -> Unit, open: (Screen) -> Unit) = Column {
-    TopBar(onBack)
-    Page {
-        Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            AppIcon(88.dp)
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(top = 16.dp).semantics { heading() },
-            )
-            Text(
-                text = stringResource(R.string.about_version, version()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+fun AboutScreen(actions: MainActions, onBack: () -> Unit, open: (Screen) -> Unit) = SubScreen(onBack, joined = true) {
+    Page(
+        waves = false,
+        header = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(bottom = 4.dp),
+            ) {
+                AppIcon(76.dp)
+                Column {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(stringResource(R.string.about_version, version()), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        },
+    ) {
         Group {
             item {
                 Item(
@@ -97,14 +104,13 @@ private fun WebItem(title: Int, text: Int, address: String, actions: MainActions
     text = stringResource(text),
     onClick = { actions.openWeb(address) },
     trailing = {
-        Icon(painterResource(R.drawable.ic_open), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(painterResource(R.drawable.ic_open), null, tint = Brand.textSecondary)
     },
 )
 
 /** Politique de confidentialité, la même que dans docs/confidentialite.md. */
 @Composable
-fun PrivacyScreen(onBack: () -> Unit) = Column {
-    TopBar(onBack, stringResource(R.string.privacy))
+fun PrivacyScreen(onBack: () -> Unit) = SubScreen(onBack, stringResource(R.string.privacy)) {
     Page {
         rawText(R.raw.privacy).removePrefix("# ").split("\n# ").forEach { section ->
             val lines = section.trim().lines()
@@ -117,8 +123,7 @@ fun PrivacyScreen(onBack: () -> Unit) = Column {
 
 /** Licences des composants embarqués, dont le texte doit accompagner l'application. */
 @Composable
-fun LicensesScreen(onBack: () -> Unit) = Column {
-    TopBar(onBack, stringResource(R.string.licenses))
+fun LicensesScreen(onBack: () -> Unit) = SubScreen(onBack, stringResource(R.string.licenses)) {
     Page {
         License(R.string.license_font, R.raw.licence_ofl)
         License(R.string.license_code, R.raw.licence_apache)
