@@ -34,10 +34,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -177,14 +180,24 @@ fun Modifier.pressed(source: InteractionSource, press: Press): Modifier {
 @Composable
 fun rememberInteractions(): MutableInteractionSource = remember { MutableInteractionSource() }
 
-/** Vrai une seule fois : à la première apparition d'un contenu, mais ni à son retour ni à ses actualisations. */
+/**
+ * Vrai une seule fois : à la première apparition d'un contenu, mais ni à son retour ni à ses actualisations.
+ * Jamais quand le téléphone supprime les animations : le contenu est alors là dès la première image.
+ */
 @Composable
 fun rememberFirstAppearance(): Boolean {
     var appeared by rememberSaveable { mutableStateOf(false) }
-    val first = remember { !appeared }
+    val scope = rememberCoroutineScope()
+    val first = remember { !appeared && scope.coroutineContext[MotionDurationScale]?.scaleFactor != 0f }
     LaunchedEffect(Unit) { appeared = true }
     return first
 }
+
+/**
+ * Laisse passer l'image où l'écran se recompose. C'est la plus longue à calculer : une animation qui partirait
+ * avec elle perdrait son début, et la perdrait en entier sur un téléphone lent.
+ */
+suspend fun awaitComposition() = withFrameNanos {}
 
 /** Élément de rang [index] d'un contenu qui apparaît : il monte à sa place, un peu après le précédent. */
 @Composable
@@ -279,6 +292,7 @@ class SlidingMark {
     suspend fun follow(selected: Any?) {
         val target = bounds[selected] ?: return
         val moved = shown != null && shown != selected
+        if (moved) awaitComposition()
         shown = selected
         if (moved || place.isRunning) place.animateTo(target, Motion.glide()) else place.snapTo(target)
     }

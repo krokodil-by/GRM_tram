@@ -273,7 +273,10 @@ L'APK a aussi été essayé sur deux téléphones émulés, avec les données r�
   sans déverrouiller, suivi en direct et son arrêt. L'émulateur désactive d'origine la page de widgets
   de l'écran de verrouillage : elle a été activée pour l'essai ;
 - **Android 12** : première ouverture, recherche, arrêts alentour, favoris, widget posé depuis
-  l'application puis actualisé, suivi en direct, mise à jour.
+  l'application puis actualisé, suivi en direct, mise à jour. Les animations de la 3.1.0 y ont été
+  filmées au ralenti, puis revues image par image : onglets, cartes, chiffres, plaques, changement
+  d'arrêt, étoile, panneau des directions, thème et retour. Leur fluidité, elle, ne se mesure pas
+  sur un téléphone émulé.
 
 Rien n'a encore été vérifié sur un vrai téléphone.
 

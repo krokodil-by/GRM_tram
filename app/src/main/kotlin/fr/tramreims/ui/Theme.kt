@@ -65,6 +65,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * widget et la notification les lisent aussi : une valeur changée là-bas change partout.
  */
 object Brand {
+    val dark @Composable @ReadOnlyComposable get() = LocalPalette.current.dark
     val page @Composable @ReadOnlyComposable get() = LocalPalette.current.page
     val card @Composable @ReadOnlyComposable get() = LocalPalette.current.card
     val header @Composable @ReadOnlyComposable get() = LocalPalette.current.header
@@ -179,7 +180,10 @@ private fun ThemeReveal(wanted: Palette, content: @Composable (Palette) -> Unit)
         progress.snapTo(0f)
         shown = wanted
         try {
-            if (before != null) progress.animateTo(1f, tween(Motion.SCREEN + Motion.MICRO, easing = Motion.move))
+            if (before != null) {
+                awaitComposition()
+                progress.animateTo(1f, tween(Motion.SCREEN + Motion.MICRO, easing = Motion.move))
+            }
         } finally {
             before = null
         }

@@ -51,6 +51,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,6 +73,7 @@ import fr.tramreims.data.TramState
 import fr.tramreims.model.Favorite
 import java.io.Serializable
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 sealed interface Screen : Serializable {
@@ -158,7 +160,11 @@ fun MainScreen(state: TramState, phone: PhoneState, actions: MainActions) {
 
     // Le geste de retour d'Android montre déjà l'écran précédent sous le doigt ; relâché, il finit sa course.
     val shift = remember { SeekableTransitionState(stack) }
-    LaunchedEffect(stack) { if (shift.currentState != stack || shift.targetState != stack) shift.animateTo(stack) }
+    LaunchedEffect(stack) {
+        // Le nouvel écran est d'abord composé, encore invisible : sa transition ne part qu'ensuite, et en entier.
+        if (!shift.moving && shift.targetState != stack) shift.seekTo(0f, stack)
+        if (shift.moving) shift.animateTo(stack)
+    }
     PredictiveBackHandler(enabled = stack.size > 1) { gesture ->
         val previous = stack.dropLast(1)
         try {
@@ -170,7 +176,11 @@ fun MainScreen(state: TramState, phone: PhoneState, actions: MainActions) {
         }
     }
     val visited = stack.filterIsInstance<Screen.Stop>().lastOrNull()?.stationId
-    LaunchedEffect(visited) { actions.visit(visited) }
+    LaunchedEffect(visited) {
+        // Un arrêt quitté garde ses horaires jusqu'à ce que son écran ait fini de partir.
+        if (visited == null) snapshotFlow { shift.currentState == stack }.first { it }
+        actions.visit(visited)
+    }
 
     Scaffold(
         containerColor = Brand.page,

@@ -3,6 +3,7 @@ package fr.tramreims.ui
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.UiModeManager
+import android.content.res.Configuration
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -73,6 +74,20 @@ class MainActivityTest {
         tab("Passages")
         waitForRealtime()
         compose.onNode(hasText("Neufchâtel") and hasText("retard de 1 min", substring = true)).assertExists()
+    }
+
+    @Test
+    fun `changer de thème ne remet pas de voile sous les boutons d'Android`() {
+        val window = compose.activity.window
+        assertFalse(window.isNavigationBarContrastEnforced)
+        for (night in listOf(Configuration.UI_MODE_NIGHT_YES, Configuration.UI_MODE_NIGHT_NO)) {
+            val change = Configuration(compose.activity.resources.configuration).apply { uiMode = night }
+            compose.runOnUiThread {
+                compose.activity.onConfigurationChanged(change)
+                window.decorView.dispatchConfigurationChanged(change)
+            }
+            assertFalse(window.isNavigationBarContrastEnforced)
+        }
     }
 
     @Test

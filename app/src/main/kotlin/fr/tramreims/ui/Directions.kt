@@ -16,11 +16,13 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,12 +32,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import fr.tramreims.R
 import fr.tramreims.data.TramState
 import fr.tramreims.model.Direction
@@ -80,7 +84,20 @@ fun DirectionSheet(
 
     fun slideAway(then: () -> Unit) = scope.launch { sheet.hide() }.invokeOnCompletion { then() }
 
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), containerColor = Brand.page) {
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = sheet,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = Brand.page,
+        // L'heure et les symboles d'Android restent clairs : le bandeau foncé de l'écran est toujours dessous.
+        properties = ModalBottomSheetProperties(
+            isAppearanceLightStatusBars = false,
+            isAppearanceLightNavigationBars = !Brand.dark,
+        ),
+    ) {
+        // Le panneau se prolonge lui aussi sous les boutons d'Android, sans voile.
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        LaunchedEffect(window) { window?.isNavigationBarContrastEnforced = false }
         Column(Modifier.padding(horizontal = PAGE_MARGIN)) {
             Text(
                 text = favorite.name,

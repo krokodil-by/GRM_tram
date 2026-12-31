@@ -53,9 +53,12 @@ abstract class ScreenTest {
     protected var night by mutableStateOf(false)
     protected val calls = ArrayList<String>()
 
+    /** Arrêt dont l'écran demande les horaires, favori ou non. */
+    protected var visited: String? = null
+
     private val actions = object : MainActions {
         override fun refresh() = CompletableDeferred(Unit).also { calls += "actualiser" }
-        override fun visit(stationId: String?) = Unit
+        override fun visit(stationId: String?) { visited = stationId }
         override fun choose(favorite: Favorite?) { calls += "arrêt ${favorite?.name ?: "auto"}" }
         override fun save(favorite: Favorite, index: Int?) {
             calls += "enregistrer ${favorite.name}"

@@ -18,6 +18,8 @@ import android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
 import android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
 import android.provider.Settings.ACTION_SETTINGS
 import android.provider.Settings.EXTRA_APP_PACKAGE
+import android.view.View
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -98,14 +100,21 @@ class MainActivity : ComponentActivity(), MainActions {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         window.setBackgroundDrawable(getColor(R.color.page).toDrawable())
-        drawSystemBars()
     }
 
     /** Le bandeau des écrans est foncé dans les deux thèmes : l'heure et les symboles d'Android y sont clairs. */
     private fun drawSystemBars() {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
-        // La barre d'onglets se prolonge sous les boutons d'Android, sans le voile blanc que le système y ajoute.
+        // La barre d'onglets se prolonge sous les boutons d'Android, sans le voile que le système y ajoute. À chaque
+        // changement de thème, enableEdgeToEdge le remet depuis une vue de la fenêtre : celle-ci passe juste après.
         window.isNavigationBarContrastEnforced = false
+        val unveil = object : View(this) {
+            override fun onConfigurationChanged(newConfig: Configuration) {
+                window.isNavigationBarContrastEnforced = false
+            }
+        }
+        unveil.visibility = View.GONE
+        (window.decorView as ViewGroup).addView(unveil)
     }
 
     override fun onStart() {

@@ -32,6 +32,7 @@ import java.io.File
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -158,7 +159,13 @@ class MotionTest : ScreenTest() {
         film("ouvrir_arret", { root() }, listOf(""), step = 50) {
             compose.onNode(hasText("Gare Champagne TGV") and hasText("Saint-Remi")).performClick()
         }
-        film("fermer_arret", { root() }, listOf(""), step = 50) { press("Retour") }
+        assertEquals("151784", visited)
+        film("fermer_arret", { root() }, listOf(""), step = 50) {
+            press("Retour")
+            clock.advanceTimeBy(100)
+            assertEquals("ses horaires restent affichés tant qu'il part", "151784", visited)
+        }
+        assertNull(visited)
         compose.onNodeWithContentDescription("Retour").assertDoesNotExist()
     }
 
