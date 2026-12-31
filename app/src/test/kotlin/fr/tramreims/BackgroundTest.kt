@@ -7,6 +7,7 @@ import android.app.Notification
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Looper
@@ -195,6 +196,16 @@ class BackgroundTest {
         app.settings.live = true
         BootReceiver().onReceive(app, Intent(Intent.ACTION_BOOT_COMPLETED))
         assertEquals(LiveService::class.java.name, shadowOf(app).nextStartedService.component!!.className)
+    }
+
+    @Test
+    fun `au redémarrage, un refus d'Android ne fait pas planter l'application`() {
+        app.settings.live = true
+        val refusing = object : ContextWrapper(app) {
+            override fun startForegroundService(service: Intent?): ComponentName = throw IllegalStateException("refus")
+        }
+        BootReceiver().onReceive(refusing, Intent(Intent.ACTION_BOOT_COMPLETED))
+        assertTrue("le réglage est conservé", app.settings.live)
     }
 
     private fun service(intent: Intent): ServiceController<LiveService> =
